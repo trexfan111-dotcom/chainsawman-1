@@ -207,7 +207,7 @@ describe('scene fuzzing', () => {
     }
   });
   it('every registered scenario is covered by the fuzz', () => {
-    const isArcOrVig = (id: string) => id.startsWith('arc.') || id.startsWith('vig.') || id.startsWith('saga.') || id.startsWith('city.');
+    const isArcOrVig = (id: string) => id.startsWith('arc.') || id.startsWith('vig.') || id.startsWith('saga.') || id.startsWith('city.') || id.startsWith('life.') || id.startsWith('cityarc.');
     const covered = new Set(['sighting', 'contract', 'hunt', 'ambush', 'rel.meet', 'rel.rival_insult', ...REL.map((r) => r[0]), 'demand', 'pursuit', 'captive', 'deathbed', 'rogue.ambush', 'rogue.heist', 'division.assign', 'division.mission', 'exp.first_kill', 'exp.near_death', 'exp.academy']);
     for (const id of scenarioIds()) assert.ok(covered.has(id) || isArcOrVig(id), `${id} not fuzzed`);
   });

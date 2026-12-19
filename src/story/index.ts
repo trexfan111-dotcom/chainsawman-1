@@ -9,5 +9,7 @@ import './vignettes';
 import './arcs/canonArcs';
 import './arcs/canonSagas';
 import './cities';
+import './contractLife';
+import './arcs/cityArcs';
 export { DEVIL_STORIES, paymentPhrase } from './devilScenes';
 export { MARKS } from './marks';

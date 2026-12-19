@@ -162,6 +162,8 @@ describe('story arcs and vignettes', () => {
         let s = adult({ money: 9000, career: { track: 'hunter_private', rank: 0, performance: 50, years: 1 } });
         s = makeNpc(s, new Rng(pick), { role: 'friend', bond: 40 })[1];
         s = makeNpc(s, new Rng(pick + 9), { role: 'partner', bond: 60 })[1];
+        const key = ['fear.hounds', 'fear.snake', 'fear.control', 'fear.rat'][pick];
+        s = { ...s, contracts: [{ devilId: key, concept: key, fear: 40, power: 20, payment: { kind: 'sanity', amount: 3 }, signedAge: 20 }], marks: [{ devil: key, age: 20, severity: 2, anger: 0 }] };
         play(startScene(s, { scenario: v.id, vars: {} }), pick);
       }
     }
