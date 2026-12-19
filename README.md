@@ -90,7 +90,7 @@ The RNG state is stored in the game state, so a whole life replays the same way 
 - **Health & injuries panel**: a body diagram coloured by wound severity, a vitals ring with pulse and EKG, and a wound list (kind, body part, cause, time to heal). Wounds come from devils, knives, beatings and fire, lower the stats that body part uses, and heal over the years (faster if you rest).
 - **Every devil exists once.** A slain devil never returns, so the roster grew to 80: 16 original, 52 new minor devils with their own art, personalities and contract costs, and 12 censored canon devils, which stay the strongest.
 - **Story arcs**: multi-year eventlines with one companion, one chapter every year or two: a childhood friend (5 chapters), a fiend you take in, a hunting partner, a loan shark, a haunted apartment, a romance (5 chapters), a cult, and a mentor. Each choice is remembered by later chapters.
-- **35 everyday vignettes** (ramen at midnight, karaoke, the last train, onsen, snow days, a robbery at the conbini, phone calls with your parent and more), so most years have at least one scene.
+- **37 everyday vignettes** (ramen at midnight, karaoke, the last train, onsen, snow days, a robbery at the conbini, phone calls with your parent and more), so most years have at least one scene.
 - **New backgrounds**: karaoke box, train, onsen, ramen stall, snow.
 - **Face shapes**: oval, round, heart and long for women; square, angular, oval, long and round for men, plus eye, nose, brow and lip variety.
 - Arc fights can leave you at the brink but will not kill you out of nowhere, unless you walked in already badly hurt.
