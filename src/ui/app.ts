@@ -86,8 +86,8 @@ export class App {
   };
 
   // ---------- flow ----------
-  private newLife(seed = randomSeed()) {
-    this.state = createCharacter(seed);
+  private newLife(seed = randomSeed(), gender?: 'f' | 'm') {
+    this.state = createCharacter(seed, gender);
     this.tab = 'actions';
     this.screen = 'game';
     this.newRecord = false;
@@ -160,6 +160,8 @@ export class App {
     const d = el.dataset.do!;
     if (d === 'next') return this.nextCard();
     if (d === 'new') return this.newLife();
+    if (d === 'new:f') return this.newLife(randomSeed(), 'f');
+    if (d === 'new:m') return this.newLife(randomSeed(), 'm');
     if (d === 'continue') return this.continueLife();
     if (d === 'menu') {
       this.screen = 'start';
@@ -187,7 +189,9 @@ export class App {
       if (k === 'n' || k === 'N' || k === 'Enter' || k === ' ') {
         e.preventDefault();
         this.newLife();
-      } else if ((k === 'c' || k === 'C') && this.screen === 'start') this.continueLife();
+      } else if (k === 'g' || k === 'G') this.newLife(randomSeed(), 'f');
+      else if (k === 'b' || k === 'B') this.newLife(randomSeed(), 'm');
+      else if ((k === 'c' || k === 'C') && this.screen === 'start') this.continueLife();
       else if (k === 'Escape' && this.screen === 'over') {
         this.screen = 'start';
         this.render();
@@ -261,6 +265,7 @@ export class App {
         <p class="best">Best score: <b>${best ? best.score.toLocaleString() : '—'}</b>${best ? ` <small>(age ${best.age})</small>` : ''}</p>
         <div class="col">
           <button class="big" data-do="new">New life <kbd>N</kbd></button>
+          <div class="row2"><button data-do="new:f">Start as a girl <kbd>G</kbd></button><button data-do="new:m">Start as a boy <kbd>B</kbd></button></div>
           ${saved ? `<button data-do="continue">Continue: ${esc(saved.family)} ${esc(saved.given)}, age ${saved.age} <kbd>C</kbd></button>` : ''}
           <button data-do="mute">${this.muted ? 'Sound: off' : 'Sound: on'}</button>
         </div>

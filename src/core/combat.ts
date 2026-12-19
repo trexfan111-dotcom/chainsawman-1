@@ -62,45 +62,53 @@ export interface FightResult {
  */
 export function fightDetailed(state: GameState, devil: Devil, rng: Rng, source: 'hunt' | 'ambush', bonus = 0, allowFlee = true): FightResult {
   const won = rng.chance(winChance(state, devil, bonus, source));
-  const taken = damageTaken(state, source);
-  const shield = 1 - sanityShield(state);
   let s = bump(state, 'fights');
   if (s.species === 'hybrid') s = { ...s, blood: Math.max(0, s.blood - K.hybridBloodUse) };
-
-  if (won) {
-    const t = trackDef(s);
-    const share = source === 'hunt' ? (t?.bountyShare ?? 0) : 0.3;
-    const dmg = rng.int(K.winDamage[0], K.winDamage[1]) * (devil.fear / 50) * taken;
-    const heal = (s.species === 'hybrid' ? K.hybridHealOnWin : 0) + winHeal(s);
-    s = applyAndLog(
-      s,
-      `${source}.win`,
-      {
-        stats: { health: round1(-dmg + heal), sanity: round1(-devil.fear * K.sanityCostPerFear * shield), resolve: 1, strength: 0.5 },
-        money: Math.round(devil.fear * K.bountyPerFear * share),
-        notoriety: round1(devil.fear * K.notorietyPerFear),
-        blood: s.species === 'fiend' ? 25 : 0,
-      },
-      devil.concept,
-    );
-    s = { ...s, devilsSlain: s.devilsSlain + 1, fearSlain: s.fearSlain + devil.fear };
-    s = addWound(s, rng, dmg - heal, devil.concept, devil.concept === 'fear.ember' ? 'fire' : 'devil');
-    // dead devils stay dead until reborn years later
-    s = setDevil(s, devil.id, { status: 'slain', fear: devil.fear }); // every devil exists once; dead is dead
-    s = { ...s, targets: s.targets.filter((d) => d.id !== devil.id), offers: s.offers.filter((o) => o.devil.id !== devil.id) };
-    if (t && source === 'hunt') s = { ...s, career: { ...s.career, performance: Math.min(100, s.career.performance + 12 + devil.fear / 8) } };
-    return { state: s, won: true };
-  }
+  if (won) return { state: applyWin(s, devil, rng, source), won: true };
   if (source === 'ambush' && allowFlee && !isHunter(s) && rng.chance(K.fleeChance)) {
     s = applyAndLog(s, 'ambush.fled', { stats: { sanity: -2, health: -rng.int(1, 5) } }, devil.concept);
     return { state: s, won: false, fled: true };
   }
   const scale = source === 'ambush' ? K.ambushDamageScale : 1;
-  const dmg = round1(devil.power * K.lossDamagePerPower * scale * taken * (0.6 + rng.next() * 0.8));
-  s = applyAndLog(s, `${source}.loss`, { stats: { health: -dmg, sanity: round1(-devil.fear * K.sanityCostPerFear * 2 * shield) } }, devil.concept);
-  s = addWound(s, rng, dmg, devil.concept, devil.concept === 'fear.ember' ? 'fire' : 'devil');
+  const dmg = round1(devil.power * K.lossDamagePerPower * scale * damageTaken(state, source) * (0.6 + rng.next() * 0.8));
+  const r = applyLoss(s, devil, rng, source, dmg);
+  return { state: r.state, won: false, lostPart: r.lostPart };
+}
+
+/** Rewards and costs of killing a devil. `woundScale` lets a battle that went well hurt less. */
+export function applyWin(state: GameState, devil: Devil, rng: Rng, source: 'hunt' | 'ambush', woundScale = 1): GameState {
+  let s = state;
+  const t = trackDef(s);
+  const share = source === 'hunt' ? (t?.bountyShare ?? 0) : 0.3;
+  const dmg = rng.int(K.winDamage[0], K.winDamage[1]) * (devil.fear / 50) * damageTaken(s, source) * woundScale;
+  const heal = (s.species === 'hybrid' ? K.hybridHealOnWin : 0) + winHeal(s);
+  const shield = 1 - sanityShield(s);
+  s = applyAndLog(
+    s,
+    `${source}.win`,
+    {
+      stats: { health: round1(-dmg + heal), sanity: round1(-devil.fear * K.sanityCostPerFear * shield), resolve: 1, strength: 0.5 },
+      money: Math.round(devil.fear * K.bountyPerFear * share),
+      notoriety: round1(devil.fear * K.notorietyPerFear),
+      blood: s.species === 'fiend' ? 25 : 0,
+    },
+    devil.concept,
+  );
+  s = { ...s, devilsSlain: s.devilsSlain + 1, fearSlain: s.fearSlain + devil.fear };
+  s = addWound(s, rng, dmg - heal, devil.concept, devil.concept === 'fear.ember' || devil.concept === 'fear.fire' ? 'fire' : 'devil');
+  s = setDevil(s, devil.id, { status: 'slain', fear: devil.fear }); // every devil exists once; dead is dead
+  s = { ...s, targets: s.targets.filter((d) => d.id !== devil.id), offers: s.offers.filter((o) => o.devil.id !== devil.id) };
+  if (t && source === 'hunt') s = { ...s, career: { ...s.career, performance: Math.min(100, s.career.performance + 12 + devil.fear / 8) } };
+  return s;
+}
+
+/** Costs of losing to a devil: damage, sanity, maybe a limb. */
+export function applyLoss(state: GameState, devil: Devil, rng: Rng, source: 'hunt' | 'ambush', dmg: number): { state: GameState; lostPart?: BodyPart } {
+  const shield = 1 - sanityShield(state);
+  let s = applyAndLog(state, `${source}.loss`, { stats: { health: -dmg, sanity: round1(-devil.fear * K.sanityCostPerFear * 2 * shield) } }, devil.concept);
+  s = addWound(s, rng, dmg, devil.concept, devil.concept === 'fear.ember' || devil.concept === 'fear.fire' ? 'fire' : 'devil');
   let lostPart: BodyPart | undefined;
-  if (rng.chance(K.lossLimbChance * taken)) {
+  if (rng.chance(K.lossLimbChance * damageTaken(state, source))) {
     const have = BODY_PARTS.filter((b) => s.bodyParts[b] && b !== 'taste' && b !== 'hearing');
     if (have.length) {
       lostPart = rng.pick(have);
@@ -108,7 +116,7 @@ export function fightDetailed(state: GameState, devil: Devil, rng: Rng, source: 
     }
   }
   if (s.stats.health <= 0) s = { ...s, flags: { ...s.flags, diedInCombat: true } };
-  return { state: s, won: false, lostPart };
+  return { state: s, lostPart };
 }
 
 export function fight(state: GameState, devil: Devil, rng: Rng, source: 'hunt' | 'ambush', bonus = 0): GameState {

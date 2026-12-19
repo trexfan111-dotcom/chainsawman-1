@@ -8,7 +8,7 @@ import { canBeIntimate, canDate, makeNpc, npcAge } from '../src/core/people';
 import { Rng } from '../src/core/rng';
 import { sceneView, startScene } from '../src/core/scenes';
 import { scenarioIds } from '../src/core/story';
-import type { GameState } from '../src/core/types';
+import type { GameState, SceneVars } from '../src/core/types';
 import { addWound, healWounds, woundPenalty } from '../src/core/wounds';
 import { damageTaken, enemyScale, homeOf, kitOf, passivePower, passiveSummary, tierOf, yearlyIncome, yearlyRegen } from '../src/core/bestiary';
 import { CITY_IDS, travelCost } from '../src/core/cities';
@@ -16,6 +16,8 @@ import { portraitSvg } from '../src/art/portrait';
 import { devilSvg } from '../src/art/devilArt';
 import { healthPanel } from '../src/ui/healthPanel';
 import '../src/story';
+import { battleVars } from '../src/story/battle';
+import { spawnBattleStories } from '../src/story/battleStories';
 import { autoplay } from './helpers';
 
 const adult = (over: Partial<GameState> = {}): GameState => {
@@ -147,7 +149,8 @@ describe('story arcs and vignettes', () => {
         let s = adult({ career: { track: 'hunter_public', rank: 0, performance: 50, years: 1 }, money: 10000 });
         const [p, s2] = makeNpc(s, new Rng(3), { role: 'partner', bond: 50 });
         s = { ...s2, age: def.minAge + 2 };
-        const started = def.start(s, new Rng(9)) ?? [s, { npc: p.id }];
+        const fallback: SceneVars = def.id.startsWith('bs.') ? { devil: 'fear.rat', saved: 2, lost: 'leftArm', taken: 40, tier: 3 } : { npc: p.id };
+        const started = def.start(s, new Rng(9)) ?? [s, fallback];
         s = { ...started[0], arcs: [{ id: def.id, chapter: 0, nextAge: 0, vars: started[1] }] };
         for (const ch of def.chapters) {
           if (!s.alive) break;
@@ -242,5 +245,47 @@ describe('family', () => {
     assert.equal(canDate({ ...s, age: 60 }, kid), false);
     assert.equal(canBeIntimate({ ...s, age: 60 }, kid), false);
     for (const p of s.relationships.filter((r) => r.role === 'parent')) assert.equal(canDate(s, p), false);
+  });
+});
+
+describe('battles', () => {
+  const fighter = (over: Partial<GameState> = {}) => adult({ career: { track: 'hunter_public', rank: 1, performance: 50, years: 2 }, ...over });
+  it('a battle plays to an end with every kind of choice, and options show changing odds', () => {
+    for (const key of ['fear.rat', 'fear.snake', 'fear.hounds', 'fear.great_quake', 'fear.control']) {
+      for (const pick of [0, 1, 2, 3, 'random'] as const) {
+        let s = startScene(fighter(), { scenario: 'battle', vars: battleVars(key, 40, 'hunt', 1, pick === 'random' ? 7 : pick) });
+        s = play(s, pick);
+        assert.equal(s.scene, null);
+      }
+    }
+  });
+  it('success chances depend on the devil\'s move', () => {
+    const odds = (move: string) => {
+      const s = startScene(fighter(), { scenario: 'battle', vars: { ...battleVars('fear.rat', 40, 'hunt', 0, 0), move } });
+      const s2 = { ...s, scene: { ...s.scene!, stage: 'round' } };
+      return sceneView(s2, new Rng(1))!.options.map((o) => Number(/(\d+)%/.exec(o.hint ?? '')?.[1] ?? -1));
+    };
+    const heavy = odds('heavy');
+    const quick = odds('quick');
+    assert.ok(heavy[2] > quick[2], 'guarding is better against heavy blows');
+    assert.ok(quick[1] > heavy[1], 'countering is better against quick moves');
+  });
+  it('battles spawn follow-up storylines', () => {
+    let s = fighter();
+    s = spawnBattleStories(s, { devil: 'fear.rat', end: 'escaped', saved: 1, taken: 50, rounds: 5, tier: 3 });
+    const kinds = s.arcs.map((a) => a.id.split('#')[0]).sort();
+    assert.deepEqual(kinds, ['bs.grudge', 'bs.saved', 'bs.scar']);
+    for (let i = 0; i < 8; i++) s = autoplay(storyYear({ ...s, age: s.age + 1 }, new Rng(i)), 'random');
+    assert.ok(s.arcs.filter((a) => a.id.startsWith('bs.')).some((a) => a.done || a.chapter > 0));
+  });
+  it('a hunt ends in a battle', () => {
+    let s = fighter({ devils: { 'fear.rat': { status: 'free', fear: 20 } } });
+    s = startScene(s, { scenario: 'hunt', vars: { devil: 'fear.rat', adv: 0 } });
+    let sawBattle = false;
+    for (let i = 0; i < 40 && s.scene; i++) {
+      if (s.scene.scenario === 'battle') sawBattle = true;
+      s = s.scene.phase === 'result' ? dispatch(s, { type: 'continue' }) : dispatch(s, { type: 'choose', option: 0 });
+    }
+    assert.ok(sawBattle);
   });
 });

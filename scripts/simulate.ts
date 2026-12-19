@@ -62,6 +62,13 @@ function carefulScene(s: GameState, labels: string[], hints: string[]): number {
     if (s.stats.health < 35) return idx(hints, /Ends the hunt/, best);
     return best;
   }
+  if (sc === 'battle') {
+    if (labels.length === 1) return 0;
+    if (s.stats.health < 28) { const r = idx(labels, /^Break off/, -1); if (r >= 0) return r; }
+    let best = 0;
+    hints.forEach((h, i) => { if (!/ends the fight|Lets it live|may listen/.test(h) && pct(h) > pct(hints[best])) best = i; });
+    return best;
+  }
   if (sc === 'contract') return idx(labels, /Refuse/);
   if (sc === 'pursuit' || sc === 'captive') return idx(labels, /Back away|Do as you are told|Ask around/, 0);
   if (sc === 'deathbed') return idx(labels, /Call the person|Refuse/, 0);

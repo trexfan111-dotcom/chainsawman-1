@@ -4,16 +4,18 @@ import { rollGender, rollName } from './names';
 import { makeNpc } from './people';
 import { Rng } from './rng';
 import { clamp, maxEnergy } from './stats';
-import type { GameState } from './types';
+import type { GameState, Gender } from './types';
 
 export const SAVE_VERSION = 4;
 
 /** Pure: a newborn rolled from `seed`, with a Japanese name and two named parents. */
-export function createCharacter(seed: number): GameState {
+/** A new life. `gender` lets the player choose; otherwise it is rolled. */
+export function createCharacter(seed: number, choice?: Gender): GameState {
   const rng = new Rng(seed);
   const roll = (mean: number, spread: number) => Math.round(clamp(rng.around(mean, spread)));
   const lifespan = rng.int(BALANCE.baseLifespan[0], BALANCE.baseLifespan[1]);
-  const gender = rollGender(rng);
+  const rolled = rollGender(rng); // always consume the roll so a choice never shifts the rest of the life
+  const gender = choice ?? rolled;
   const name = rollName(rng, gender);
   let state: GameState = {
     version: SAVE_VERSION,

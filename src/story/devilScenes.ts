@@ -5,6 +5,7 @@
 import { BALANCE } from '../core/balance';
 import { combatPower, fightDetailed } from '../core/combat';
 import { enemyScale, passivePower } from '../core/bestiary';
+import { battleVars } from './battle';
 import { canSign, cheaper, contractPower, harsher, rollPayment, signOffer } from '../core/contracts';
 import { devilFrom, isCanon, setDevil } from '../core/devils';
 import { isEnemy } from '../core/people';
@@ -233,6 +234,9 @@ function sacrificeTarget(c: Ctx) {
 
 // ---------------------------------------------------------------- hunt
 
+/** Round-by-round battles (tests and bots can switch to one-roll fights). */
+export const BATTLES = { on: true };
+
 const STAGE_TITLES = ['Tracking', 'Confrontation', 'The killing blow'];
 
 /** How you came to be face to face with this devil, written into the contract scene. */
@@ -289,6 +293,9 @@ function huntOption(i: number, j: number) {
 /** The final fight, boosted by everything earned in the scene. */
 function finishHunt(c: Ctx, text: string) {
   const d = devilOf(c);
+  if (BATTLES.on) {
+    return { title: 'Face to face', text: `${text}\n\nThere is nowhere left for either of you to go.`, art: art(c, 'attack', { fx: ['sparks'] }), chain: { scenario: 'battle', vars: battleVars(d.id, d.fear, 'hunt', advOf(c), c.s.age + d.fear) } };
+  }
   const r = fightDetailed(c.s, d, c.rng, 'hunt', advOf(c) * BALANCE.combat.sceneAdvantage, false);
   c.s = r.state;
   const st = story(c);
@@ -382,7 +389,11 @@ const ambush: Scenario = {
             const p = 1 / (1 + Math.exp(-(combatPower(c.s) - d.power) / BALANCE.combat.logisticScale));
             return `Fight · ${Math.round(p * 100)}% win`;
           },
-          run: (c) => ambushFight(c, 'You throw yourself at it with everything you have.'),
+          run: (c) => {
+            if (!BATTLES.on) return ambushFight(c, 'You throw yourself at it with everything you have.');
+            const d = ambushDevil(c);
+            return { title: 'Fight back', text: 'You throw yourself at it with everything you have.', art: art(c, 'attack'), chain: { scenario: 'battle', vars: battleVars(d.id, d.fear, 'ambush', 0, c.s.age + d.fear) } };
+          },
         },
         {
           label: 'Run',

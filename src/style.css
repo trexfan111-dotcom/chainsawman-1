@@ -222,3 +222,4 @@ details.final summary { cursor: pointer; color: var(--amber); font: 600 13px var
 /* v7: devil kits, cities */
 small.detail { white-space: pre-line; }
 .tag.city { background: #1d2a3a; color: #9fd0ff; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

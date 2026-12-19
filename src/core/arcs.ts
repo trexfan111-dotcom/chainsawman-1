@@ -37,7 +37,8 @@ const VIGNETTES: VignetteDef[] = [];
 export const registerArc = (...a: ArcDef[]) => a.forEach((x) => (ARCS[x.id] = x));
 export const registerVignette = (...v: VignetteDef[]) => VIGNETTES.push(...v);
 export const arcDefs = () => Object.values(ARCS);
-export const getArc = (id: string) => ARCS[id];
+/** Arc instances may carry a suffix (`bs.grudge#40#fear.rat`); the definition is the part before '#'. */
+export const getArc = (id: string) => ARCS[id] ?? ARCS[id.split('#')[0]];
 export const vignetteDefs = () => VIGNETTES;
 
 export const ARC_TUNING = { maxActive: 3, startChance: 0.6, vignetteChance: 1, secondVignette: 0.45, canonChance: 0.32, maxCanon: 1 };
@@ -49,7 +50,7 @@ export function storyYear(state: GameState, rng: Rng): GameState {
   // advance arcs whose next chapter is due
   for (const a of s.arcs) {
     if (a.done || s.age < a.nextAge) continue;
-    const def = ARCS[a.id];
+    const def = getArc(a.id);
     const companionGone = a.vars.npc && !s.relationships.find((r) => r.id === a.vars.npc && r.alive);
     if (!def || a.chapter >= def.chapters.length || companionGone) {
       s = patchArc(s, a.id, { done: true });
@@ -59,7 +60,7 @@ export function storyYear(state: GameState, rng: Rng): GameState {
     s = patchArc(s, a.id, { chapter: a.chapter + 1, nextAge: s.age + rng.int(def.gap[0], def.gap[1]) });
   }
   // canon storylines come first
-  const isPri = (id: string) => !!ARCS[id]?.priority;
+  const isPri = (id: string) => !!getArc(id)?.priority;
   const activeCanon = s.arcs.filter((a) => !a.done && isPri(a.id)).length;
   if (activeCanon < ARC_TUNING.maxCanon && s.age >= 15 && rng.chance(ARC_TUNING.canonChance)) s = startArc(s, rng, true);
   // then everyday arcs
