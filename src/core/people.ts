@@ -1,3 +1,4 @@
+import { GIVEN_NAMES } from './names';
 import { BALANCE } from './balance';
 import { PET_NAMES, rollGender, rollName } from './names';
 import type { Rng } from './rng';
@@ -58,7 +59,17 @@ export function uniqueName(s: GameState, rng: Rng, gender: Gender, family?: stri
   const taken = takenNames(s);
   extraGiven.forEach((g) => taken.given.add(g));
   let name = rollName(rng, gender, family);
-  for (let i = 0; i < 60 && (taken.full.has(`${name.family} ${name.given}`) || taken.given.has(name.given)); i++) name = rollName(rng, gender, family);
+  const clash = (n: { given: string; family: string }) => taken.full.has(`${n.family} ${n.given}`) || taken.given.has(n.given);
+  for (let i = 0; i < 60 && clash(name); i++) name = rollName(rng, gender, family);
+  if (clash(name)) {
+    // the pool is crowded: walk it in order from a random start rather than give up
+    const pool = GIVEN_NAMES[gender];
+    const start = rng.int(0, pool.length - 1);
+    for (let i = 0; i < pool.length; i++) {
+      const given = pool[(start + i) % pool.length];
+      if (!taken.given.has(given)) return { given, family: name.family };
+    }
+  }
   return name;
 }
 

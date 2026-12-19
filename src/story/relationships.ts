@@ -2,6 +2,7 @@
  * Relationship scenarios. People have Japanese names, personalities (traits) and a bond
  * from -100 (hatred) to 100 (devotion). Intimacy is adults-only and always fades to black.
  */
+import { takenNames } from '../core/people';
 import { makeNpc, murder, npcAge, partnerOf, canBeIntimate, canDate, sendToPrison, patchRel } from '../core/people';
 import { bondNpc, check, gain, hintFor, npcOf, patchNpc, register, setVar, type Ctx, type Scenario } from '../core/story';
 import type { ArtSpec, Gender, Mood, Relationship, RelationRole } from '../core/types';
@@ -44,7 +45,10 @@ function strangerScene(c: Ctx, bg: string, mood: Mood, playerMood: Mood = 'neutr
 function keepStranger(c: Ctx, role: RelationRole, bond: number) {
   const s = stranger(c);
   const [npc, st] = makeNpc(c.s, c.rng, { role, gender: s.gender, ageOffset: s.offset, bond });
-  c.s = { ...st, relationships: st.relationships.map((r) => (r.id === npc.id ? { ...r, given: s.given, family: s.family, look: s.look } : r)) };
+  // keep the name they were introduced with, unless someone else in this life took it meanwhile
+  const taken = takenNames(c.s);
+  const free = !taken.given.has(s.given) && !taken.full.has(`${s.family} ${s.given}`);
+  c.s = { ...st, relationships: st.relationships.map((r) => (r.id === npc.id ? { ...r, ...(free ? { given: s.given, family: s.family } : {}), look: s.look } : r)) };
   setVar(c, 'npc', npc.id);
 }
 

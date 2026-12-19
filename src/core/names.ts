@@ -17,12 +17,20 @@ export const GIVEN_NAMES: Record<Gender, readonly string[]> = {
     'Kana', 'Kaori', 'Mai', 'Mana', 'Megumi', 'Mei', 'Mio', 'Misaki', 'Nanami', 'Natsuki',
     'Rin', 'Saki', 'Sakura', 'Sayaka', 'Shiori', 'Sora', 'Yui', 'Yuna', 'Yuki', 'Kiyomi',
     'Tomoe', 'Noriko', 'Rika', 'Michiru', 'Ayame', 'Fuyumi', 'Hotaru', 'Kasumi', 'Mizuki', 'Suzume',
+    'Asuka', 'Chika', 'Chiyo', 'Eri', 'Fumie', 'Haruna', 'Hitomi', 'Itsumi', 'Izumi', 'Junko',
+    'Kanako', 'Kazumi', 'Keiko', 'Kotone', 'Kumiko', 'Maho', 'Mariko', 'Masami', 'Midori', 'Minori',
+    'Momoka', 'Nao', 'Nozomi', 'Reina', 'Riko', 'Sachiko', 'Sanae', 'Satsuki', 'Setsuko', 'Shizuka',
+    'Tamaki', 'Tsubaki', 'Umeko', 'Wakana', 'Yayoi', 'Yoko', 'Yoshiko', 'Yukari', 'Yumi', 'Yuzuki',
   ],
   m: [
     'Akira', 'Daichi', 'Haruto', 'Hayato', 'Hiroshi', 'Itsuki', 'Kaito', 'Kenji', 'Kenta', 'Kazuki',
     'Makoto', 'Minato', 'Naoki', 'Ren', 'Riku', 'Ryota', 'Shun', 'Sota', 'Takumi', 'Taichi',
     'Tatsuya', 'Yamato', 'Yuto', 'Yusuke', 'Ryo', 'Kotaro', 'Jun', 'Daisuke', 'Masaru', 'Isamu',
     'Genji', 'Hideo', 'Kyosuke', 'Noboru', 'Raiden', 'Seiji', 'Tetsuo', 'Toru', 'Yoshiro', 'Kohei',
+    'Atsushi', 'Eiji', 'Fumio', 'Goro', 'Hajime', 'Haruki', 'Hikaru', 'Ichiro', 'Jiro', 'Kei',
+    'Keisuke', 'Koji', 'Kunio', 'Manabu', 'Masato', 'Michio', 'Mitsuru', 'Nobu', 'Osamu', 'Ryuji',
+    'Saburo', 'Satoshi', 'Shinji', 'Shiro', 'Shota', 'Sho', 'Takeshi', 'Tadashi', 'Takao', 'Teruo',
+    'Tomoya', 'Tsubasa', 'Wataru', 'Yasuo', 'Yoichi', 'Yosuke', 'Yuji', 'Yukio', 'Zenji', 'Kiyoshi',
   ],
 };
 
