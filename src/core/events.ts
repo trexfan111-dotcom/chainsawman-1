@@ -233,9 +233,11 @@ export function applyEvent(s: GameState, e: EventDef, rng: Rng): GameState {
     const [start, n] = e.scene(s, rng);
     return start ? startScene(n, start) : n;
   }
-  if (e.special) return SPECIALS[e.special](s, rng, e.key);
+  // every event has a story: its aftermath scene plays if one is written for it
+  const story = (n: GameState) => (n.stats.health > 0 ? startScene(n, { scenario: `ev.${e.key}`, vars: {} }) : n);
+  if (e.special) return story(SPECIALS[e.special](s, rng, e.key));
   const d = typeof e.deltas === 'function' ? e.deltas(s, rng) : (e.deltas ?? {});
-  return applyAndLog(s, e.key, d);
+  return story(applyAndLog(s, e.key, d));
 }
 
 /** Roll up to maxPerYear events, no repeats, at most one interactive scene per year. */

@@ -309,3 +309,15 @@ describe('every action has a story', () => {
         }
   });
 });
+
+describe('every event has a story', () => {
+  it('each random event opens its own aftermath scene', async () => {
+    const { EVENTS, applyEvent } = await import('../src/core/events');
+    let opened = 0;
+    for (const e of EVENTS.filter((x) => !x.scene)) {
+      const s = applyEvent(adult({ age: 40, career: { track: 'hunter_public', rank: 1, performance: 50, years: 2 } }), e, new Rng(3));
+      if (s.scene?.scenario === `ev.${e.key}`) { opened++; for (let p = 0; p < 3; p++) play(s, p); }
+    }
+    assert.ok(opened >= 20, `opened ${opened}`);
+  });
+});
