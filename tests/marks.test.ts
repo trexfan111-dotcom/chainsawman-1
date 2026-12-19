@@ -98,9 +98,9 @@ describe('marks', () => {
     for (const c of CONCEPTS) assert.ok(MARKS[c.key]?.temper, c.key);
   });
   it('signing leaves a mark; severity scales with power; canon marks survive release', () => {
-    let s = sign(adult(), 'fear.vending', 10, { kind: 'sanity', amount: 2 });
+    let s = sign(adult(), 'fear.rat', 10, { kind: 'sanity', amount: 2 });
     s = sign(s, 'fear.control', 99, { kind: 'sanity', amount: 2 });
-    assert.equal(s.marks.find((m) => m.devil === 'fear.vending')!.severity, 1);
+    assert.equal(s.marks.find((m) => m.devil === 'fear.rat')!.severity, 1);
     assert.equal(s.marks.find((m) => m.devil === 'fear.control')!.severity, 3);
     const r = releaseAll(s);
     assert.deepEqual(r.marks.map((m) => m.devil), ['fear.control']);
@@ -128,8 +128,8 @@ describe('marks', () => {
     assert.ok(echoed > 5, `echoes ${echoed}`);
   });
   it('contract powers appear in hunts and cost something', () => {
-    let s = sign(hunter({ devils: { 'fear.vending': { status: 'free', fear: 10 } } }), 'fear.fox', 55, { kind: 'sanity', amount: 1 });
-    s = startScene(s, { scenario: 'hunt', vars: { devil: 'fear.vending', adv: 0 } });
+    let s = sign(hunter({ devils: { 'fear.rat': { status: 'free', fear: 10 } } }), 'fear.fox', 55, { kind: 'sanity', amount: 1 });
+    s = startScene(s, { scenario: 'hunt', vars: { devil: 'fear.rat', adv: 0 } });
     const v = sceneView(s, new Rng(1))!;
     const i = v.options.findIndex((o) => o.label.includes('Fox'));
     assert.ok(i >= 0, v.options.map((o) => o.label).join('|'));

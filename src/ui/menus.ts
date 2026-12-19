@@ -16,11 +16,21 @@ import {
 } from '../core';
 import { t } from '../content/strings';
 import { CONCEPTS } from '../core/devils';
+import { canExplore, canTravel, CITIES, CITY_IDS, cityOf, travelCost } from '../core/cities';
+import { homeOf, kitOf, passiveSummary, TIER_NAME } from '../core/bestiary';
 import { DEVIL_STORIES, MARKS } from '../story';
 import { MENTAL_DESC, npcMental, npcPhysical, PHYSICAL_DESC, resonance } from '../core/traits';
 
-export type Tab = 'actions' | 'devils' | 'career' | 'people' | 'codex';
-export const TABS: Tab[] = ['actions', 'devils', 'career', 'people', 'codex'];
+const money = (n: number) => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US');
+/** "Dread · Swallow Whole · Enemies lose 18% of their power" */
+function kitLine(key: string): string {
+  const k = kitOf(key);
+  return k ? `${k.attack[0]} (attack) · ${k.passive[0]}: ${passiveSummary(k)}` : '';
+}
+const tierTag = (key: string) => { const k = kitOf(key); return k ? `${TIER_NAME[k.tier]} · ` : ''; };
+
+export type Tab = 'actions' | 'devils' | 'travel' | 'career' | 'people' | 'codex';
+export const TABS: Tab[] = ['actions', 'devils', 'travel', 'career', 'people', 'codex'];
 
 export interface MenuItem {
   label: string;
@@ -93,13 +103,13 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
         const c = canSign(s, o);
         const r = resonance(s, MARKS[o.devil.id]?.temper);
         items.push({
-          label: `${cap(t(o.devil.concept))} · fear ${o.devil.fear}`,
+          label: `${cap(t(o.devil.concept))} · ${tierTag(o.devil.id)}fear ${o.devil.fear}`,
           sub: `Temper: ${MARKS[o.devil.id]?.temper ?? 'unknown'}${r.why ? ` (${r.why}, ${r.bonus > 0 ? '+' : ''}${r.bonus})` : ''} · what it wants, you will learn when you face it${c.ok ? '' : ' · ' + t(c.reason ?? '')}`,
           disabled: !c.ok,
           command: { type: 'pursue', index },
           thumb: { kind: 'devil', key: o.devil.id },
           badge: isCanonKey(o.devil.id) ? 'LEGENDARY' : undefined,
-          detail: DEVIL_STORIES[o.devil.id]?.epithet,
+          detail: `${kitLine(o.devil.id)}${kitLine(o.devil.id) ? '\n' : ''}${DEVIL_STORIES[o.devil.id]?.epithet ?? ''}`,
         });
       });
       if (!s.offers.length) items.push({ label: '—', sub: s.age < 16 ? t('req.age') : undefined, disabled: true });
@@ -108,13 +118,14 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
         const c = canHunt(s, d);
         const known = s.devils[d.id]?.known ? ' · weakness known' : '';
         items.push({
-          label: `${cap(t(d.concept))} · fear ${d.fear}`,
+          label: `${cap(t(d.concept))} · ${tierTag(d.id)}fear ${d.fear}`,
           sub: `base win ${Math.round(winChance(s, d) * 100)}% · 3-stage hunt${known}${c.ok ? '' : ' · ' + t(c.reason ?? '')}`,
           disabled: !c.ok,
           command: { type: 'hunt', index },
           thumb: { kind: 'devil', key: d.id },
           badge: isCanonKey(d.id) ? 'LEGENDARY' : undefined,
           detail: DEVIL_STORIES[d.id]?.epithet,
+          
         });
       });
       if (!s.targets.length) items.push({ label: '—', sub: t('req.hunter'), disabled: true });
@@ -122,13 +133,38 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
       for (const c of s.contracts)
         items.push({
           label: cap(t(c.concept)),
-          sub: `+${c.power} power · paid ${paymentLabel(c.payment)} at age ${c.signedAge}`,
-          detail: `${MARKS[c.devilId] ? `${MARKS[c.devilId].name}: ${MARKS[c.devilId].burden} ` : ''}${isCanonKey(c.devilId) ? 'Yours for good; it survives even your death.' : 'Ends if you die.'}`,
+          sub: `${tierTag(c.devilId)}+${c.power} power · paid ${paymentLabel(c.payment)} at age ${c.signedAge}`,
+          detail: `${kitLine(c.devilId)}\n${MARKS[c.devilId] ? `${MARKS[c.devilId].name}: ${MARKS[c.devilId].burden} ` : ''}${isCanonKey(c.devilId) ? 'Yours for good; it survives even your death.' : 'Ends if you die.'}`,
           disabled: true,
           thumb: { kind: 'devil', key: c.devilId },
           badge: isCanonKey(c.devilId) ? 'LEGENDARY · BOUND' : 'BOUND',
         });
       if (!s.contracts.length) items.push({ label: '—', disabled: true });
+      return items;
+    }
+    case 'travel': {
+      const here = cityOf(s);
+      const H = CITIES[here];
+      const localAll = CONCEPTS.filter((c) => homeOf(c.key) === here);
+      const met = localAll.filter((c) => s.devils[c.key]).length;
+      const ex = canExplore(s);
+      const items: MenuItem[] = [head(`You live in ${H.name} (${H.region})`)];
+      items.push({ label: `Explore ${H.name}`, sub: `${H.blurb}${ex.ok ? '' : ' · ' + t(ex.reason ?? '')}`, detail: `${localAll.length} devils haunt ${H.name}; you have found ${met}. Exploring can lead you to one.`, disabled: !ex.ok, command: { type: 'explore' } });
+      items.push(head('Travel and live somewhere else'));
+      for (const id of CITY_IDS) {
+        if (id === here) continue;
+        const C = CITIES[id];
+        const chk = canTravel(s, id);
+        const n = CONCEPTS.filter((c) => homeOf(c.key) === id).length;
+        const visited = s.counters[`visited:${id}`] !== undefined;
+        items.push({
+          label: `${C.name} · ${C.region}`,
+          sub: `${money(travelCost(here, id))} · ${n} local devils${visited ? ' · lived here before' : ''}${chk.ok ? '' : ' · ' + t(chk.reason ?? '')}`,
+          detail: C.blurb,
+          disabled: !chk.ok,
+          command: { type: 'travel', city: id },
+        });
+      }
       return items;
     }
     case 'career': {
@@ -154,12 +190,12 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
         const rec = s.devils[c.key];
         const status =
           rec.status === 'contracted' ? 'Bound to you by contract'
-          : rec.status === 'slain' ? (c.canon ? 'Slain. Gone for good.' : `Slain. Reborn around age ${rec.returnsAt}`)
+          : rec.status === 'slain' ? 'Slain. Gone for good.'
           : 'Free in the world';
         items.push({
           label: cap(t(c.key)),
-          sub: `Fear ${rec.fear} · ${status}${rec.known ? ' · weakness known' : ''}${rec.offended ? ' · offended by you' : ''}`,
-          detail: `${DEVIL_STORIES[c.key]?.epithet ?? ''}${MARKS[c.key] ? ` Temper: ${MARKS[c.key].temper}.` : ''}${rec.status === 'contracted' && MARKS[c.key] ? ` Its mark on you: ${MARKS[c.key].name}.` : ''}`,
+          sub: `${tierTag(c.key)}fear ${rec.fear} · ${homeOf(c.key) === 'roaming' ? 'roams all of Japan' : `haunts ${CITIES[homeOf(c.key) as keyof typeof CITIES].name}`} · ${status}${rec.known ? ' · weakness known' : ''}${rec.offended ? ' · offended by you' : ''}`,
+          detail: `${kitLine(c.key)}\n${DEVIL_STORIES[c.key]?.epithet ?? ''}${MARKS[c.key] ? ` Temper: ${MARKS[c.key].temper}.` : ''}${rec.status === 'contracted' && MARKS[c.key] ? ` Its mark on you: ${MARKS[c.key].name}.` : ''}`,
           disabled: true,
           thumb: { kind: 'devil', key: c.key },
           badge: [c.canon ? 'LEGENDARY' : '', rec.status === 'contracted' ? 'BOUND' : rec.status === 'slain' ? 'SLAIN' : ''].filter(Boolean).join(' · ') || undefined,
@@ -167,7 +203,11 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
       }
       if (!met.length) items.push({ label: 'No devils encountered yet.', disabled: true });
       items.push(head('Still unseen'));
-      items.push({ label: `${unseen} devils`, sub: 'Waiting somewhere in the city.', disabled: true });
+      for (const id of CITY_IDS) {
+        const left = CONCEPTS.filter((c) => !c.canon && homeOf(c.key) === id && !s.devils[c.key]).length;
+        if (left) items.push({ label: `${left} devils in ${CITIES[id].name}`, sub: CITIES[id].region, disabled: true });
+      }
+      items.push({ label: `${unseen} devils in all`, sub: 'Waiting somewhere in Japan.', disabled: true });
       items.push({ label: `${unseenCanon} legendary devils`, sub: 'Rare and one of a kind. Only one of each can exist.', disabled: true, badge: 'LEGENDARY' });
       return items;
     }

@@ -23,7 +23,7 @@ export type DeathCause =
   | 'death.murdered'
   | 'death.event';
 
-/** A devil as it appears in a fight or an offer. `id` is its roster key, e.g. 'fear.elevator'. */
+/** A devil as it appears in a fight or an offer. `id` is its roster key, e.g. 'fear.hounds'. */
 export interface Devil {
   id: string;
   concept: string; // same as id
@@ -236,6 +236,8 @@ export interface GameState {
   marks: Mark[];
   wounds: Wound[];
   arcs: ArcState[];
+  /** The city you live in (CityId). Older saves have none: treated as Tokyo. */
+  city?: string;
 }
 
 export type Command =
@@ -246,7 +248,9 @@ export type Command =
   | { type: 'interact'; id: string }
   | { type: 'applyJob'; track: CareerTrack }
   | { type: 'choose'; option: number }
-  | { type: 'continue' };
+  | { type: 'continue' }
+  | { type: 'travel'; city: string }
+  | { type: 'explore' };
 
 export type ActionId = 'study' | 'train' | 'work' | 'rest' | 'therapy' | 'drinkBlood' | 'gamble' | 'quitJob';
 

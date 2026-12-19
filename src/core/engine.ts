@@ -1,7 +1,9 @@
 import '../story'; // registers every scenario
 import { runAction } from './actions';
-import { ageUp } from './aging';
+import { ageUp, refreshEncounters } from './aging';
 import { BALANCE } from './balance';
+import type { CityId } from './bestiary';
+import { canExplore, canTravel, CITIES, cityOf, travelCost } from './cities';
 import { readyWard } from './bestiary';
 import { applyJob } from './careers';
 import { canHunt, inPrison } from './combat';
@@ -104,6 +106,21 @@ export function dispatch(state: GameState, cmd: Command): GameState {
     case 'continue':
       s = continueScene(state);
       break;
+    case 'travel': {
+      const to = cmd.city as CityId;
+      const chk = CITIES[to] ? canTravel(state, to) : { ok: false, reason: 'req.city' };
+      if (!chk.ok) { s = addLog(state, { key: 'fail.action', ref: `travel|${chk.reason}` }); break; }
+      const cost = travelCost(cityOf(state), to);
+      s = refreshEncounters({ ...spend(state), city: to, money: state.money - cost, counters: { ...state.counters, [`visited:${to}`]: state.age } }, rng);
+      s = addLog(s, { key: 'travel.arrive', ref: to });
+      s = startScene(s, { scenario: `city.${to}`, vars: { arrive: 1 } });
+      break;
+    }
+    case 'explore': {
+      const chk = canExplore(state);
+      s = chk.ok ? startScene(spend(state), { scenario: `city.${cityOf(state)}`, vars: {} }) : addLog(state, { key: 'fail.action', ref: `explore|${chk.reason}` });
+      break;
+    }
   }
   s = resolveDeath(s, rng);
   return { ...s, rng: rng.state };

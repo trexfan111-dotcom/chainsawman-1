@@ -22,20 +22,8 @@ export const MARKS: Record<string, MarkStory> = {
   ...MINOR_MARKS,
   ...Object.fromEntries(NEW_CANON.map((c) => [c.key, canonMark(c)])),
   // ---------------- original devils ----------------
-  'fear.vending': {
-    temper: 'cunning', name: 'The Coin Debt',
-    burden: 'Every machine you pass hums at you. Something in you counts coins it never gets to keep.',
-    echoes: ['Somewhere nearby, a vending machine clicks as you pass. It knows your name.', 'You find a warm coin in your pocket that you never put there.'],
-    power: ['Call the Vending Machine Devil', 'A barrage of steel cans screams out of nowhere and batters your enemy. Afterwards, your wallet is lighter.'],
-    demand: { text: 'At 2 a.m. every vending machine on your street lights up at once. The display reads: PAYMENT OVERDUE.', comply: ['Feed it what it wants', 'You empty your wallet into the slot, coin after coin, until it purrs.'], refuse: ['Unplug them all', 'You pull every plug on the street. The silence is wonderful.', 'The last machine bites your hand as you reach for the plug.'] },
-  },
-  'fear.umbrella': {
-    temper: 'shy', name: 'The Shared Shade',
-    burden: 'It always rains a little where you stand. Strangers feel the urge to step under your umbrella.',
-    echoes: ['It starts to drizzle, only on you.', 'A wet black umbrella leans against your door when you get home.'],
-    power: ['Open the Umbrella Devil', 'A black canopy snaps open around you, and the rain inside it becomes a hundred blades.'],
-    demand: { text: 'Someone keeps leaving wet footprints in your apartment. One leg. Hop, hop, hop. It wants company.', comply: ['Walk with it in the rain', 'You spend a whole night walking in the downpour under its canopy. You catch a cold. It seems happy.'], refuse: ['Leave it out in the rain', 'You lock the door. It sulks outside your window until dawn, then goes.', 'It lashes its tongue across your face through the letterbox.'] },
-  },
+
+
   'fear.hounds': {
     temper: 'loyal', name: 'The Leash of Teeth',
     burden: 'You smell fear on people now. Dogs bow their heads when you pass, and they will not stop following you.',
@@ -50,20 +38,8 @@ export const MARKS: Record<string, MarkStory> = {
     power: ['Call the Needle Devil', 'A hundred syringes rain down on your enemy and empty themselves into it.'],
     demand: { text: 'You wake with a fresh needle mark in your arm. A note on the pillow: Follow-up appointment. Tonight.', comply: ['Keep the appointment', 'She draws blood until your vision greys. "Good patient," she says.'], refuse: ['Skip it', 'You stay away from hospitals for a month. Nothing happens.', 'She finds you anyway. The injection is not gentle.'] },
   },
-  'fear.elevator': {
-    temper: 'cold', name: 'The Shaft',
-    burden: 'Small rooms close in on you. Every elevator you enter waits a moment too long before the doors open.',
-    echoes: ['The lift stops between floors for a few seconds, then carries on. Just reminding you.', 'You catch yourself counting floors in your sleep.'],
-    power: ['Call the Elevator Devil', 'The floor drops away under your enemy and a car of grinding steel swallows it.'],
-    demand: { text: 'Every lift in your building arrives at your floor at 3 a.m., doors open, waiting. It wants a passenger.', comply: ['Bring it a passenger', 'You ride down with it into the dark for an hour. When you come back up, you are not sure you are on the right floor.'], refuse: ['Take the stairs forever', 'You take the stairs for a year. Your legs have never been stronger.', 'One night the stairwell door opens into the shaft.'] },
-  },
-  'fear.ringing': {
-    temper: 'shy', name: 'The Ringing',
-    burden: 'A high note never leaves your ears. You can hear lies now, like a wrong note in a song.',
-    echoes: ['The ringing in your ears spikes when someone lies to you.', 'In total silence, you hear a bell toll once, far away.'],
-    power: ['Ring the Ringing Devil\'s bell', 'A single toll cracks the air and your enemy staggers, bleeding from its ears.'],
-    demand: { text: 'The ringing will not stop. It is calling you to the shrine. It wants silence, and someone else\'s hearing.', comply: ['Go to the shrine', 'You sit in absolute silence for a night while it listens to your heartbeat. You come back with ringing so loud you cry.'], refuse: ['Drown it out', 'You play music so loud the neighbours call the police. It works.', 'Nothing drowns it out. Your nose bleeds for a day.'] },
-  },
+
+
   'fear.vertigo': {
     temper: 'reckless', name: 'The Edge',
     burden: 'You love heights now. Too much. On every rooftop, a voice suggests you take one more step.',
@@ -78,13 +54,7 @@ export const MARKS: Record<string, MarkStory> = {
     power: ['Call the Drowning Devil', 'Black water rises from nowhere and closes over your enemy\'s head.'],
     demand: { text: 'Your bath fills itself with black water. Long hair floats on the surface. She wants you to visit.', comply: ['Go down to the river', 'You walk into the river and lie on the bottom for an hour while she strokes your hair. You come up cold to the bone.'], refuse: ['Drain the bath', 'You pull the plug. The singing fades.', 'Hands pull at your ankles until you are under.'] },
   },
-  'fear.last_train': {
-    temper: 'calm', name: 'The Punched Ticket',
-    burden: 'You are never late. You also hear a train in the walls at 1:13 every night.',
-    echoes: ['Somewhere far beneath the street, a train sounds its horn at 1:13.', 'You check your watch. Again. You can never stop checking it.'],
-    power: ['Call the Last Train Devil', 'Headlights blaze out of nowhere and a train with a face runs your enemy down.'],
-    demand: { text: 'The 1:13 stops outside your window. Literally outside. The conductor is waiting for you to board.', comply: ['Ride it one stop', 'You ride one stop. It takes a whole night. The other passengers never move.'], refuse: ['Close the curtains', 'You close the curtains and wait. The horn sounds once, disappointed.', 'The doors open in your bedroom wall.'] },
-  },
+
   'fear.mirror': {
     temper: 'cunning', name: 'The Late Reflection',
     burden: 'Your reflection moves half a second late. Sometimes it moves when you do not.',

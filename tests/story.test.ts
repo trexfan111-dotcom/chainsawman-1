@@ -78,11 +78,11 @@ describe('the contracted-devil bug fix', () => {
     }
   });
   it('a slain devil stays dead forever', () => {
-    let s = hunter({ stats: { strength: 100, resolve: 100 } as GameState['stats'], devils: { 'fear.vending': { status: 'free', fear: 5 } } });
-    s = { ...s, targets: [devilFrom('fear.vending', 5)] };
+    let s = hunter({ stats: { strength: 100, resolve: 100 } as GameState['stats'], devils: { 'fear.rat': { status: 'free', fear: 5 } } });
+    s = { ...s, targets: [devilFrom('fear.rat', 5)] };
     s = dispatch(s, { type: 'hunt', index: 0 });
     for (let i = 0; i < 10 && s.scene; i++) s = playScene(s, 0);
-    if (s.devils['fear.vending'].status === 'slain') assert.equal(s.devils['fear.vending'].returnsAt, undefined);
+    if (s.devils['fear.rat'].status === 'slain') assert.equal(s.devils['fear.rat'].returnsAt, undefined);
   });
 });
 
@@ -101,13 +101,13 @@ describe('canon devils', () => {
     for (const c of CONCEPTS.filter((x) => !x.canon)) assert.ok(!devilSvg(c.key, 'idle').includes('CENSORED'));
   });
   it('a canon contract is kept for good, even through death and fiend revival', () => {
-    let s = adult({ devils: { 'fear.control': { status: 'free', fear: 99 }, 'fear.vending': { status: 'free', fear: 10 } } });
+    let s = adult({ devils: { 'fear.control': { status: 'free', fear: 99 }, 'fear.rat': { status: 'free', fear: 10 } } });
     s = signOffer(s, { devil: devilFrom('fear.control', 99), power: 50, payment: { kind: 'memories', amount: 1 } });
-    s = signOffer(s, { devil: devilFrom('fear.vending', 10), power: 5, payment: { kind: 'memories', amount: 1 } });
+    s = signOffer(s, { devil: devilFrom('fear.rat', 10), power: 5, payment: { kind: 'memories', amount: 1 } });
     const after = releaseAll(s);
     assert.deepEqual(after.contracts.map((c) => c.devilId), ['fear.control']);
     assert.equal(after.devils['fear.control'].status, 'contracted');
-    assert.equal(after.devils['fear.vending'].status, 'free');
+    assert.equal(after.devils['fear.rat'].status, 'free');
   });
   it('there is only ever one of each devil, and a slain canon devil never returns', () => {
     let s = adult({ devils: { 'fear.war': { status: 'slain', fear: 95 } } });
@@ -207,7 +207,7 @@ describe('scene fuzzing', () => {
     }
   });
   it('every registered scenario is covered by the fuzz', () => {
-    const isArcOrVig = (id: string) => id.startsWith('arc.') || id.startsWith('vig.') || id.startsWith('saga.');
+    const isArcOrVig = (id: string) => id.startsWith('arc.') || id.startsWith('vig.') || id.startsWith('saga.') || id.startsWith('city.');
     const covered = new Set(['sighting', 'contract', 'hunt', 'ambush', 'rel.meet', 'rel.rival_insult', ...REL.map((r) => r[0]), 'demand', 'pursuit', 'captive', 'deathbed', 'rogue.ambush', 'rogue.heist', 'division.assign', 'division.mission', 'exp.first_kill', 'exp.near_death', 'exp.academy']);
     for (const id of scenarioIds()) assert.ok(covered.has(id) || isArcOrVig(id), `${id} not fuzzed`);
   });
@@ -239,7 +239,7 @@ describe('relationships, intimacy, murder', () => {
     assert.ok(caught > 10 && free > 10);
   });
   it('prison blocks hunting, jobs and contracts', () => {
-    const s = hunter({ prisonUntil: 40, targets: [devilFrom('fear.vending', 5)] });
+    const s = hunter({ prisonUntil: 40, targets: [devilFrom('fear.rat', 5)] });
     assert.equal(canHunt(s, s.targets[0]).reason, 'req.prison');
     assert.equal(dispatch(s, { type: 'applyJob', track: 'civilian' }).career.track, 'hunter_private');
   });

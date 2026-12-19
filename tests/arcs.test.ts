@@ -10,7 +10,8 @@ import { sceneView, startScene } from '../src/core/scenes';
 import { scenarioIds } from '../src/core/story';
 import type { GameState } from '../src/core/types';
 import { addWound, healWounds, woundPenalty } from '../src/core/wounds';
-import { tierOf } from '../src/core/bestiary';
+import { damageTaken, enemyScale, homeOf, kitOf, passivePower, passiveSummary, tierOf, yearlyIncome, yearlyRegen } from '../src/core/bestiary';
+import { CITY_IDS, travelCost } from '../src/core/cities';
 import { portraitSvg } from '../src/art/portrait';
 import { devilSvg } from '../src/art/devilArt';
 import { healthPanel } from '../src/ui/healthPanel';
@@ -174,5 +175,54 @@ describe('story arcs and vignettes', () => {
     const ids = new Set(scenarioIds());
     for (const a of arcDefs()) for (const ch of a.chapters) assert.ok(ids.has(ch), ch);
     for (const v of vignetteDefs()) assert.ok(ids.has(v.id), v.id);
+  });
+});
+
+describe('cities', () => {
+  it('lives start in different cities', () => {
+    const cities = new Set(Array.from({ length: 60 }, (_, i) => createCharacter(i * 977).city));
+    assert.ok(cities.size >= 6);
+  });
+  it('you only meet devils from your city (or roaming ones)', () => {
+    for (const city of CITY_IDS) {
+      const s = adult({ city });
+      for (let i = 0; i < 80; i++) {
+        const [d] = pickFreeDevil(s, new Rng(i), 0.5);
+        if (d) assert.ok(homeOf(d.id) === city || homeOf(d.id) === 'roaming', `${d.id} in ${city}`);
+      }
+    }
+  });
+  it('travel costs money and energy, moves you, and opens the arrival scene', () => {
+    let s = adult({ city: 'tokyo', money: 10000 });
+    s = dispatch(s, { type: 'travel', city: 'naha' });
+    assert.equal(s.city, 'naha');
+    assert.equal(s.money, 10000 - travelCost('tokyo', 'naha'));
+    assert.equal(s.scene?.scenario, 'city.naha');
+    s = autoplay(s, 0);
+    assert.equal(dispatch({ ...s, money: 0 }, { type: 'travel', city: 'tokyo' }).city, 'naha');
+  });
+  it('every city scene plays with every choice', () => {
+    for (const city of CITY_IDS)
+      for (let pick = 0; pick < 5; pick++) play(startScene(adult({ city, money: 5000 }), { scenario: `city.${city}`, vars: {} }), pick);
+  });
+  it('every devil has a tier, an attack and a passive', () => {
+    for (const c of CONCEPTS) {
+      const k = kitOf(c.key);
+      assert.ok(k, c.key);
+      assert.ok(k!.attack[0] && k!.attack[1].length > 30 && passiveSummary(k!).length > 5, c.key);
+    }
+  });
+  it('passives do real things', () => {
+    const base = adult({ stats: { ...adult().stats, health: 50 } });
+    const withKit = (key: string) => ({ ...base, contracts: [{ devilId: key, concept: key, fear: 30, power: 10, payment: { kind: 'sanity' as const, amount: 1 }, signedAge: 20 }] });
+    assert.ok(passivePower(withKit('fear.hounds'), 'hunt') > 0, 'allies');
+    assert.ok(damageTaken(withKit('fear.ember'), 'hunt') < 1, 'armor');
+    assert.ok(yearlyRegen(withKit('fear.drowning')) > 0, 'regen');
+    assert.ok(enemyScale(withKit('fear.plague')) < 1, 'dread');
+    assert.ok(yearlyIncome(withKit('fear.debt')) > 0, 'income');
+    // deathward: a killing blow is survived once
+    let s: GameState = { ...withKit('fear.grave'), stats: { ...base.stats, health: 0 }, flags: { diedInCombat: true } };
+    s = dispatch({ ...s, scene: null }, { type: 'action', id: 'rest' });
+    assert.ok(s.alive && s.stats.health > 0);
   });
 });

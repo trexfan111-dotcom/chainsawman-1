@@ -492,7 +492,7 @@ const academy: Scenario = {
     main: {
       title: 'Hunter academy entrance exam',
       text: 'The Bureau\'s academy exam is a single afternoon. A real, captured devil, a sealed room, and a stopwatch. Most applicants just have to survive for a minute.',
-      art: (c) => ({ bg: 'bureau', devil: 'fear.vending', pose: 'attack', actors: [{ id: 'player', mood: me(c) }] }),
+      art: (c) => ({ bg: 'bureau', devil: 'fear.rat', pose: 'attack', actors: [{ id: 'player', mood: me(c) }] }),
       options: [
         { label: 'Survive by dodging', hint: hintFor('strength', 40), run: (c) => exam(c, 'strength', 40) },
         { label: 'Keep perfectly calm', hint: hintFor('resolve', 40), run: (c) => exam(c, 'resolve', 40) },

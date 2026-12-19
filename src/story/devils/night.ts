@@ -3,57 +3,6 @@ import type { DevilStory } from './types';
 /** Night devils: last train, mirror, ember, plague. */
 export const NIGHT_DEVILS: DevilStory[] = [
   {
-    key: 'fear.last_train',
-    epithet: 'Born from the fear of missing the last train home, and of catching the wrong one.',
-    lair: 'subway',
-    sighting: {
-      text: 'You miss the last train. Then, at 1:13 a.m., another one pulls in. Its headlights are eyes and its doors are mouths. The passengers inside sit perfectly still, all facing the same way. The destination board reads HOME.',
-      observe: ['Read the timetable on the wall', 'A handwritten line has been added: the 1:13 never stops at a station with a guard on duty.', 'The timetable lists your name as a passenger.'],
-      flee: ['Walk home. All of it.', 'Two hours of walking. Your feet ache. You are alive.', 'You take a shortcut through the tunnel. The headlights find you.'],
-      approach: ['Step aboard', 'The doors close. A conductor with no face punches your ticket. "Where to?" it asks. "Anywhere you like, for a price."', 'The doors slam on your shoulder as you pull back.'],
-    },
-    voice: {
-      greet: 'The conductor tips its cap. Behind it, the train breathes. "I can get you anywhere on time, forever. Your ticket costs {price}."',
-      accept: 'It punches a hole in your ticket. You feel the hole in your chest too. You will never be late again, and you will never be stopped.',
-      haggleOk: 'You point out that it is a commuter train running at 1 a.m. and nobody else is buying. The conductor sighs and gives you the discounted fare.',
-      haggleBad: '"Fare evasion," the conductor says, and the price doubles.',
-      refuse: 'The doors close. The train pulls away with all of its passengers watching you.',
-      sacrifice: 'You give it a name. The 1:13 has a new passenger tonight.',
-    },
-    hunt: [
-      {
-        bg: 'subway', pose: 'hidden',
-        text: 'Forty people have boarded the 1:13 over the years. None got off. You wait on the empty platform at Morikawa Station. At 1:12, the rails begin to hum.',
-        opts: [
-          ['Bribe the station guard to leave', 'looks', 0, 'With no guard on duty, the train stops for you, just as the timetable said.', 'The guard refuses. The train passes without slowing.'],
-          ['Lay a trap on the rails', 'smarts', 0, 'You chain a steel beam across the tracks. The train will have to stop.', 'The train goes straight through the beam.'],
-          ['Board it head-on', 'resolve', 10, 'You step aboard. The doors close behind you. The hunt is on.', 'The stillness of the passengers rattles you before you start.'],
-        ],
-      },
-      {
-        bg: 'subway', pose: 'attack',
-        text: 'The train accelerates into the dark. The passengers turn their heads all at once. They are hollow, and they get up and come for you down the swaying carriage.',
-        opts: [
-          ['Fight through the passengers', 'strength', 5, 'You smash through hollow bodies car by car toward the front.', 'They pile onto you.'],
-          ['Climb onto the roof', 'resolve', 5, 'The wind rips at you as you crawl toward the headlights.', 'A tunnel sign nearly takes your head off.'],
-          ['Pull the emergency stop and run', 'flee', 0, 'The train screeches to a stop. You pry the doors and escape into the tunnel.', 'You escape, but the sudden stop slams you into a pole.'],
-        ],
-      },
-      {
-        bg: 'subway', pose: 'attack',
-        text: 'You reach the driver\'s cab. There is no driver, only a huge red heart pulsing in the controls, wired into every rail. The Last Train Devil shrieks its horn.',
-        opts: [
-          ['Rip the wires out', 'strength', 5, 'Sparks explode. The heart convulses.', 'The current hurls you back.'],
-          ['Throw the train onto a dead-end track', 'smarts', 5, 'You yank the switch lever. The train screams toward the buffer.', 'You pick the wrong lever.'],
-          ['Stab the heart and hold on', 'resolve', 10, 'You drive your blade in and ride it to the end.', 'The train bucks and throws you.'],
-        ],
-      },
-    ],
-    win: 'The train slams into the buffers and crumples like paper. Forty tickets flutter down the tunnel. The 1:13 never runs again.',
-    loss: 'You take your seat with the others. The board reads HOME. You face forward, perfectly still.',
-    ambush: 'You fall asleep on the train. When you wake, the carriage is empty and the windows show only black. A conductor with no face asks for your ticket.',
-  },
-  {
     key: 'fear.mirror',
     epithet: 'Born from the fear that your reflection is not really you.',
     lair: 'apartment',

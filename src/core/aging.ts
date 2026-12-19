@@ -61,7 +61,7 @@ function prisonYear(s: GameState): GameState {
 }
 
 /** New offers and hunt targets: only free devils, never one you are contracted to. */
-function refreshEncounters(s: GameState, rng: Rng): GameState {
+export function refreshEncounters(s: GameState, rng: Rng): GameState {
   let n: GameState = { ...s, offers: [], targets: [] };
   if (n.prisonUntil !== undefined) return n;
   if (isHunter(n)) {

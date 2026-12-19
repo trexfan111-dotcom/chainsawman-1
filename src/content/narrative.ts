@@ -64,6 +64,7 @@ export const NARRATIVE: Record<string, Narrative> = {
   'ambush.win': { title: 'You fought back', text: ['Somehow you win. {devil} lies still, and you stand there shaking.', 'You fight {devil} with a pipe and pure terror, and you win.'] },
   'ambush.loss': { title: 'Mauled', text: ['{devil} leaves you broken in the street. Paramedics find you an hour later.', 'You lose the fight. The scars will tell the story.'] },
   'ambush.fled': { title: 'You ran', text: ['You run like you have never run before. {devil} loses interest.', 'You dive into a subway car as the doors close. {devil} is left behind.'] },
+  'travel.arrive': { title: 'A new city', text: ['You pack one bag and buy a ticket. By nightfall you are somewhere new.', 'The train doors open on a city you have never lived in. Everything smells different.'] },
   'kit.deathward': { title: '{devil} would not let you die', text: ['Your heart stops. Then {devil} reaches in and starts it again, because it is not finished with you. It will need years to do that again.', 'You should be dead. {devil} drags you back across the line by the collar. You owe it now. Again.'] },
   'body.lost': { title: 'Lost your {part}', text: ['Your {part} is gone. You learn to live without it.', 'The doctors cannot save your {part}.'] },
   'body.regrown': { title: 'Your {part} grew back', text: ['Flesh bubbles and knits. Your {part} grows back overnight.', 'You wake up with your {part} back. It itches terribly.'] },

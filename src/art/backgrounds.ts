@@ -135,6 +135,19 @@ export const BACKGROUNDS: Record<string, () => string> = {
     '<rect y="120" width="320" height="16" fill="#6a4030"/><rect y="136" width="320" height="44" fill="#3a2418"/><ellipse cx="160" cy="118" rx="24" ry="6" fill="#f2e4c4"/><path d="M150 112 q4 -14 0 -22 M160 112 q4 -14 0 -22 M170 112 q4 -14 0 -22" stroke="#fff" stroke-width="1.5" fill="none" opacity=".4"/>',
   snow: () => sky('#4a5a6e', '#9aaabb', 'sn2') + skyline(83, 140, '#3a4656', true, '#ffd98a') + '<rect y="140" width="320" height="40" fill="#e8eef3"/>' +
     Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 37) % 320}" cy="${(i * 53) % 180}" r="${1 + (i % 3) * 0.6}" fill="#fff" opacity=".8"/>`).join(''),
+  tower: () => sky('#1b1f3a', '#e0705a', 'tw') + skyline(91, 150, '#141826', true, '#ffd27a') +
+    '<path d="M160 18 L172 120 L184 150 L136 150 L148 120 Z" fill="#c8331f"/><path d="M150 60 L170 60 M146 90 L174 90 M141 120 L179 120" stroke="#f4f0e8" stroke-width="5"/><rect x="152" y="70" width="16" height="8" fill="#f4f0e8"/><circle cx="160" cy="18" r="3" fill="#ff3b3b"/>' +
+    '<rect y="150" width="320" height="30" fill="#0e1018"/>',
+  harbor: () => sky('#20405e', '#e59a5a', 'hb') + '<rect y="110" width="320" height="70" fill="#163449"/>' +
+    [30, 110, 230].map((x, i) => `<path d="M${x} 110 L${x} 40 L${x + 46} 40 M${x} 52 L${x + 30} 40" stroke="#c7562b" stroke-width="4" fill="none"/><path d="M${x + 40} 40 L${x + 40} 70" stroke="#999" stroke-width="1.5"/><rect x="${x + 33}" y="70" width="14" height="9" fill="${['#2f6f8f', '#b3261e', '#d8a03a'][i]}"/>`).join('') +
+    Array.from({ length: 12 }, (_, i) => `<rect x="${i * 27}" y="${98 - (i % 3) * 9}" width="24" height="${12 + (i % 3) * 9}" fill="${['#2f6f8f', '#b3261e', '#d8a03a', '#4a7a3a'][i % 4]}"/>`).join('') +
+    Array.from({ length: 6 }, (_, i) => `<path d="M${i * 60} ${140 + (i % 2) * 8} q15 -5 30 0" stroke="#fff" stroke-width="1" fill="none" opacity=".2"/>`).join(''),
+  castle: () => sky('#3a6a9a', '#b9d4e6', 'cs') + '<path d="M0 140 L320 140 L320 180 L0 180 Z" fill="#3e5a32"/><path d="M90 140 L100 112 L220 112 L230 140 Z" fill="#8a8a82"/>' +
+    [[110, 112, 100, 22], [120, 90, 80, 22], [132, 68, 56, 22], [144, 48, 32, 20]].map(([x, y, w, h]) => `<rect x="${x}" y="${y - h + 6}" width="${w}" height="${h - 6}" fill="#f2efe6"/><path d="M${x - 10} ${y - h + 8} L${x + w / 2} ${y - h - 4} L${x + w + 10} ${y - h + 8} Z" fill="#2f4a5a"/>`).join('') +
+    '<path d="M146 26 q4 -8 8 0 M166 26 q4 -8 8 0" stroke="#e8c04a" stroke-width="3" fill="none"/>',
+  torii: () => '<rect width="320" height="180" fill="#2a1a12"/>' +
+    Array.from({ length: 9 }, (_, i) => { const s = 1 - i * 0.1; const w = 220 * s; const h = 150 * s; const x = 160 - w / 2; const y = 180 - h - i * 3; return `<rect x="${x}" y="${y}" width="${w}" height="${10 * s}" fill="#d8361f" opacity="${1 - i * 0.07}"/><rect x="${x + 18 * s}" y="${y}" width="${10 * s}" height="${h}" fill="#c22d18" opacity="${1 - i * 0.07}"/><rect x="${x + w - 28 * s}" y="${y}" width="${10 * s}" height="${h}" fill="#c22d18" opacity="${1 - i * 0.07}"/>`; }).join('') +
+    '<rect y="168" width="320" height="12" fill="#3a2a1e"/>',
   prison: () => '<rect width="320" height="180" fill="#2a2c30"/><rect y="140" width="320" height="40" fill="#1e2024"/>' + Array.from({ length: 12 }, (_, i) => `<rect x="${12 + i * 26}" y="0" width="6" height="180" fill="#5a5d63"/>`).join(''),
 };
 

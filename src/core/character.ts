@@ -1,3 +1,4 @@
+import { BIRTH_WEIGHTS, CITY_IDS } from './cities';
 import { BALANCE } from './balance';
 import { rollGender, rollName } from './names';
 import { makeNpc } from './people';
@@ -62,6 +63,8 @@ export function createCharacter(seed: number): GameState {
   state = makeNpc(state, rng, { role: 'parent', gender: 'f', family: name.family, ageOffset: rng.int(20, 38), bond: rng.int(30, 90) })[1];
   const [father, s2] = makeNpc(state, rng, { role: 'parent', gender: 'm', family: name.family, ageOffset: rng.int(22, 42), bond: rng.int(30, 90) });
   state = rng.chance(0.85) ? s2 : { ...s2, relationships: s2.relationships.map((r) => (r.id === father.id ? { ...r, alive: false } : r)) };
+  // birthplace uses its own stream so it never shifts the rest of the life's randomness
+  state.city = new Rng(seed ^ 0x51c17).weighted(CITY_IDS, (c) => BIRTH_WEIGHTS[c]) ?? 'tokyo';
   state.rng = rng.state;
   return state;
 }

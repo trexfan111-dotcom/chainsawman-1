@@ -1,5 +1,5 @@
 import { BALANCE } from './balance';
-import { tierOf } from './bestiary';
+import { homeOf, tierOf } from './bestiary';
 import type { Rng } from './rng';
 import { clamp } from './stats';
 import type { Devil, DevilRecord, GameState } from './types';
@@ -21,15 +21,10 @@ export interface Concept {
 }
 
 export const CONCEPTS: readonly Concept[] = [
-  { key: 'fear.vending', fear: [5, 18], weight: 10 },
-  { key: 'fear.umbrella', fear: [10, 26], weight: 9 },
   { key: 'fear.hounds', fear: [14, 32], weight: 8 },
   { key: 'fear.needles', fear: [15, 34], weight: 8 },
-  { key: 'fear.elevator', fear: [20, 40], weight: 7 },
-  { key: 'fear.ringing', fear: [26, 46], weight: 6 },
   { key: 'fear.vertigo', fear: [30, 52], weight: 6 },
   { key: 'fear.drowning', fear: [34, 58], weight: 5 },
-  { key: 'fear.last_train', fear: [36, 60], weight: 5 },
   { key: 'fear.mirror', fear: [40, 64], weight: 4 },
   { key: 'fear.ember', fear: [45, 70], weight: 4 },
   { key: 'fear.plague', fear: [55, 80], weight: 2.5 },
@@ -94,7 +89,11 @@ export const isFree = (state: GameState, key: string) => (state.devils[key]?.sta
  * `bias` (0..1) shifts the pick toward stronger concepts.
  */
 export function pickFreeDevil(state: GameState, rng: Rng, bias = 0, exclude: string[] = []): [Devil | undefined, GameState] {
-  const pool = CONCEPTS.filter((c) => isFree(state, c.key) && !exclude.includes(c.key));
+  // Devils live in one city (or roam): you only meet the ones where you are.
+  const here = state.city ?? 'tokyo';
+  const all = CONCEPTS.filter((c) => isFree(state, c.key) && !exclude.includes(c.key));
+  const local = all.filter((c) => { const h = homeOf(c.key); return h === 'roaming' || h === here; });
+  const pool = local.length ? local : all;
   // Canon devils are rare, but when one surfaces it takes priority over everything else.
   // Primal devils (tier 5) almost never surface on their own.
   const canonPool = pool.filter((c) => c.canon && (tierOf(c.key) < 5 || rng.chance(BALANCE.canon.primalChance)));

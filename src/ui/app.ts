@@ -1,3 +1,4 @@
+import { CITIES, cityOf } from '../core/cities';
 import {
   BODY_PARTS,
   combatPower,
@@ -328,7 +329,7 @@ export class App {
         <div class="meta">
           <div class="name">${esc(s.family)} ${esc(s.given)}</div>
           <div class="traits">${playerMental(s).map((m) => `<span class="trait m" title="${esc(MENTAL_DESC[m])}">${m}</span>`).join('')}${playerPhysical(s).map((p) => `<span class="trait p">${esc(PHYSICAL_DESC[p])}</span>`).join('')}</div>
-          <div><span class="tag sp-${s.species}">${t('species.' + s.species)}</span> <span class="money">${money(s.money)}</span></div>
+          <div><span class="tag sp-${s.species}">${t('species.' + s.species)}</span> <span class="money">${money(s.money)}</span> <span class="tag city" title="${esc(CITIES[cityOf(s)].blurb)}">📍 ${CITIES[cityOf(s)].name}</span></div>
           <div class="energy" aria-label="energy">${energy}</div>
         </div>
         <button class="icon" data-do="mute" aria-label="mute">${this.muted ? '🔇' : '🔊'}</button>

@@ -207,7 +207,7 @@ const mentor: Scenario[] = [
       options: [
         { label: 'Focus on swordwork', run: (c) => { bond(c, 10); gain(c, { stats: { strength: 6, resolve: 2 } }); return { text: 'By winter, your blade is a blur.', art: pic(c, 'school', 'happy', 'smirk') }; } },
         { label: 'Learn how devils think', run: (c) => { bond(c, 10); gain(c, { stats: { smarts: 5, resolve: 2 } }); return { text: `${W(c)} teaches you fear the way a doctor teaches anatomy. "Every devil is a fear," ${they(c)} says. "Understand the fear, and you know where to cut."`, art: pic(c, 'home', 'neutral', 'neutral') }; } },
-        { label: 'Learn to hold your nerve', run: (c) => { bond(c, 10); gain(c, { stats: { resolve: 6, sanity: 3 } }); return { text: `${W(c)} sits you in front of a caged devil for an hour a day until you stop shaking.`, art: pic(c, 'bureau', 'neutral', 'scared', undefined, 'fear.vending', 'idle') }; } },
+        { label: 'Learn to hold your nerve', run: (c) => { bond(c, 10); gain(c, { stats: { resolve: 6, sanity: 3 } }); return { text: `${W(c)} sits you in front of a caged devil for an hour a day until you stop shaking.`, art: pic(c, 'bureau', 'neutral', 'scared', undefined, 'fear.rat', 'idle') }; } },
       ],
     } },
   },

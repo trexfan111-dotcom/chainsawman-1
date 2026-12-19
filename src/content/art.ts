@@ -148,6 +148,7 @@ const SPECS: Record<string, ArtSpec> = {
   'ambush.fled': { motif: 'run', hue: 210 },
   'body.lost': { motif: 'limb', hue: 0 },
   'kit.deathward': { motif: 'rise', hue: 280 },
+  'travel.arrive': { motif: 'rise', hue: 200 },
   'event.traffic_accident': { motif: 'limb', hue: 20 },
   'event.serious_illness': { motif: 'limb', hue: 120 },
   'event.street_violence': { motif: 'limb', hue: 0 },

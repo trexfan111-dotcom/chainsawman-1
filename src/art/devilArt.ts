@@ -24,8 +24,8 @@ const teeth = (x1: number, x2: number, y: number, h: number, n: number, c = '#f3
 };
 
 export const DEVIL_HUE: Record<string, number> = {
-  'fear.vending': 140, 'fear.umbrella': 220, 'fear.hounds': 25, 'fear.needles': 185, 'fear.elevator': 45, 'fear.ringing': 50,
-  'fear.vertigo': 270, 'fear.drowning': 195, 'fear.last_train': 30, 'fear.mirror': 200, 'fear.ember': 18, 'fear.plague': 90,
+  'fear.hounds': 25, 'fear.needles': 185, 
+  'fear.vertigo': 270, 'fear.drowning': 195, 'fear.mirror': 200, 'fear.ember': 18, 'fear.plague': 90,
   'fear.tremor': 35, 'fear.air_raid': 0, 'fear.grave': 260, 'fear.blackout': 55,
   // canon devils (censored)
   'fear.control': 350, 'fear.war': 10, 'fear.chainsaw': 25, 'fear.gun': 40, 'fear.darkness': 270, 'fear.death': 0,
@@ -62,22 +62,7 @@ function censored(key: string, pose: Pose): string {
 }
 
 const DEVILS: Record<string, Draw> = {
-  'fear.vending': (a, d) => `
-    <path d="M132 150 Q122 162 110 172 M142 152 L136 172 M178 152 L184 172 M188 150 Q198 162 210 172" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round"/>
-    <rect x="122" y="40" width="76" height="114" rx="6" fill="#2a2f33" stroke="#11161a" stroke-width="3"/>
-    <rect x="130" y="48" width="60" height="28" rx="3" fill="${a}" opacity=".9"/>
-    ${eye(148, 62, 4, '#fff', d)}${eye(172, 62, 4, '#fff', d)}
-    ${[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => `<rect x="${132 + c * 14}" y="${84 + r * 14}" width="10" height="10" rx="2" fill="#6b1b1b"/>`).join('')).join('')}
-    <rect x="134" y="128" width="52" height="18" rx="4" fill="#100"/>${teeth(134, 186, 128, 9, 7)}${teeth(134, 186, 146, -7, 7)}
-    <circle cx="105" cy="70" r="6" fill="#c33"/><circle cx="218" cy="92" r="6" fill="#36c"/><circle cx="104" cy="112" r="5" fill="#cc3"/>`,
 
-  'fear.umbrella': (a, d) => `
-    <path d="M160 108 L156 160 Q150 170 140 172 L160 172 Q166 164 164 108 Z" fill="#d8c2a8"/>
-    <path d="M70 100 Q90 30 160 24 Q230 30 250 100 Q232 90 214 102 Q196 88 178 102 Q160 88 142 102 Q124 88 106 102 Q88 88 70 100 Z" fill="#0f0f14" stroke="#2c2c38" stroke-width="2"/>
-    ${[96, 128, 160, 192, 224].map((x) => `<path d="M160 26 Q${(x + 160) / 2} 60 ${x} 100" stroke="#3a3a48" stroke-width="2" fill="none"/>`).join('')}
-    <ellipse cx="160" cy="64" rx="16" ry="12" fill="#fff"/>${eye(160, 64, 7, a, d)}<circle cx="160" cy="64" r="3" fill="#000"/>
-    <path d="M154 100 Q150 130 176 136 Q196 140 200 158 Q192 146 176 146 Q146 142 150 102 Z" fill="#d23a5a"/>
-    <path d="M160 24 L160 10 Q170 6 168 16" stroke="#333" stroke-width="3" fill="none"/>`,
 
   'fear.hounds': (a, d) => `
     ${[110, 124, 138, 152, 168, 182, 196, 210, 222].map((x, i) => `<path d="M${x} 136 L${x + (i % 2 ? 6 : -6)} 158 L${x + (i % 2 ? 2 : -2)} 172" stroke="#3b2a20" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}
@@ -99,25 +84,7 @@ const DEVILS: Record<string, Draw> = {
     ${eye(166, 66, 4.5, a, d)}
     <path d="M140 42 L180 42 L176 30 L144 30 Z" fill="#fff"/><path d="M157 32 h6 v3 h3 v6 h-3 v3 h-6 v-3 h-3 v-6 h3 z" fill="#d33"/>`,
 
-  'fear.elevator': (a, d) => `
-    <path d="M150 10 L150 30 M170 10 L170 30" stroke="#555" stroke-width="3"/>
-    <rect x="112" y="30" width="96" height="140" rx="4" fill="#8d8f93" stroke="#55585c" stroke-width="3"/>
-    <rect x="132" y="12" width="56" height="16" rx="3" fill="#111"/><text x="160" y="25" text-anchor="middle" font-family="monospace" font-size="13" fill="${a}">-13</text>
-    <path d="M120 40 L158 40 L158 166 L120 166 Z" fill="#b5b8bd"/><path d="M162 40 L200 40 L200 166 L162 166 Z" fill="#b5b8bd"/>
-    <path d="M136 52 L184 52 L184 158 L136 158 Z" fill="#0b0b0e"/>
-    ${eye(150, 80, 5, a, d)}${eye(170, 80, 5, a, d)}
-    ${teeth(136, 184, 52, 10, 6)}${teeth(136, 184, 158, -10, 6)}
-    <path d="M136 120 Q100 110 86 132 M184 120 Q220 110 236 132" stroke="#c9b6a3" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <path d="M86 132 l-8 6 M86 132 l-2 9 M236 132 l8 6 M236 132 l2 9" stroke="#c9b6a3" stroke-width="3" stroke-linecap="round"/>`,
 
-  'fear.ringing': (a, d) => `
-    ${[1, 2, 3].map((i) => `<path d="M${226 + i * 14} ${60 - i * 6} Q${240 + i * 16} 90 ${226 + i * 14} ${120 + i * 6}" stroke="${a}" stroke-width="2" fill="none" opacity="${0.8 - i * 0.2}"/>`).join('')}
-    <path d="M150 168 Q110 164 104 120 Q96 60 140 34 Q196 8 224 60 Q240 98 212 124 Q196 140 196 156 Q194 176 168 172 Q156 170 150 168 Z" fill="#e7b9a2" stroke="#b57f68" stroke-width="3"/>
-    <path d="M150 140 Q130 120 136 88 Q146 56 180 58 Q206 64 204 92 Q200 110 184 118 Q170 124 174 140" stroke="#b57f68" stroke-width="6" fill="none"/>
-    <path d="M172 96 Q164 104 168 116" stroke="#7a4a3a" stroke-width="8" fill="none" stroke-linecap="round"/>
-    ${eye(180, 92, 4, a, d)}
-    <path d="M158 172 L156 182" stroke="#555" stroke-width="2"/>
-    <path d="M134 176 Q136 150 158 150 Q180 150 182 176 Z" fill="#a8873b" stroke="#6d5622" stroke-width="2" transform="translate(-24 -16)"/>`,
 
   'fear.vertigo': (a, d) => {
     const spiral = (cx: number) => `<path d="M${cx} 52 m0 0 a2 2 0 0 1 4 0 a4 4 0 0 1 -8 0 a6 6 0 0 1 12 0 a8 8 0 0 1 -16 0" stroke="${a}" stroke-width="2" fill="none"/>`;
@@ -140,14 +107,6 @@ const DEVILS: Record<string, Draw> = {
     <path d="M142 62 Q160 44 178 62 Q172 54 160 56 Q148 54 142 62 Z" fill="#0d2230"/>
     <path d="M0 160 Q40 154 80 160 T160 160 T240 160 T320 160 L320 180 L0 180 Z" fill="#081620" opacity=".85"/>`,
 
-  'fear.last_train': (a, d) => `
-    <path d="M60 172 L120 120 M260 172 L200 120 M90 172 L230 172" stroke="#555" stroke-width="3"/>
-    <path d="M96 168 L96 70 Q96 30 160 28 Q224 30 224 70 L224 168 Z" fill="#c9cdd2" stroke="#7f858c" stroke-width="3"/>
-    <rect x="96" y="110" width="128" height="10" fill="${a}"/>
-    <path d="M112 50 Q160 40 208 50 L204 92 L116 92 Z" fill="#141a22"/>
-    ${eye(128, 136, 10, '#fff7c2', d)}${eye(192, 136, 10, '#fff7c2', d)}
-    <rect x="140" y="128" width="40" height="26" rx="3" fill="#111"/>${teeth(140, 180, 128, 8, 6)}${teeth(140, 180, 154, -8, 6)}
-    <path d="M124 70 L124 60 M196 70 L196 60" stroke="${a}" stroke-width="3"/>${eye(140, 70, 3, a, d)}${eye(180, 70, 3, a, d)}`,
 
   'fear.mirror': (a, d) => `
     <path d="M128 172 L136 118 L150 120 L146 172 Z M174 172 L170 120 L184 118 L192 172 Z" fill="#9fc4d6" stroke="#e8f4fa" stroke-width="1.5"/>
