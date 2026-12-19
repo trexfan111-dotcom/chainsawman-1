@@ -8,11 +8,11 @@ import { moodFor, playerMental } from '../core/traits';
 import type { ArtSpec, Deltas, GameState, Gender, Mood, Relationship, StatKey } from '../core/types';
 import { hashStr } from '../content/hash';
 
-type Who = 'none' | 'stranger' | 'friend' | 'partner' | 'parent' | 'anyone';
+export type Who = 'none' | 'stranger' | 'friend' | 'partner' | 'parent' | 'anyone';
 /** [label, stat or null, difficulty, success text, failure text, success deltas, failure deltas] */
-type VOpt = [string, StatKey | null, number, string, string, Deltas, Deltas?];
+export type VOpt = [string, StatKey | null, number, string, string, Deltas, Deltas?];
 
-interface Vig {
+export interface Vig {
   id: string;
   title: string;
   ages: [number, number];
@@ -27,7 +27,7 @@ interface Vig {
 
 const P: Record<Gender, [string, string, string]> = { f: ['she', 'her', 'her'], m: ['he', 'his', 'him'] };
 
-function personFor(s: GameState, who: Who, salt: string): Relationship | undefined {
+export function personFor(s: GameState, who: Who, salt: string): Relationship | undefined {
   const roles = who === 'friend' ? ['friend'] : who === 'partner' ? ['partner', 'spouse'] : who === 'parent' ? ['parent'] : who === 'anyone' ? ['friend', 'partner', 'spouse', 'parent'] : [];
   const pool = s.relationships.filter((r) => r.alive && !r.forgotten && roles.includes(r.role));
   return pool.length ? pool[hashStr(`${salt}|${s.age}`) % pool.length] : undefined;
@@ -35,7 +35,7 @@ function personFor(s: GameState, who: Who, salt: string): Relationship | undefin
 
 const STRANGERS: [string, Gender][] = [['Ishida Mako', 'f'], ['Oda Kenichi', 'm'], ['Tsuda Rumi', 'f'], ['Hirota Gen', 'm'], ['Sakai Noa', 'f'], ['Mizuno Ryuji', 'm']];
 
-function build(v: Vig): Scenario {
+export function build(v: Vig): Scenario {
   const who = (c: Ctx) => personFor(c.s, v.who, v.id);
   const stranger = (c: Ctx) => STRANGERS[hashStr(`${v.id}|${c.s.age}`) % STRANGERS.length];
   const fill = (c: Ctx, txt: string) => {
@@ -43,7 +43,7 @@ function build(v: Vig): Scenario {
     const [sn, sg] = stranger(c);
     const name = p ? p.given : sn;
     const g: Gender = p ? p.gender : sg;
-    return txt.replaceAll('{name}', name).replaceAll('{They}', P[g][0].charAt(0).toUpperCase() + P[g][0].slice(1)).replaceAll('{they}', P[g][0]).replaceAll('{their}', P[g][1]).replaceAll('{them}', P[g][2]);
+    return txt.replaceAll('{name}', name).replaceAll('{They}', P[g][0].charAt(0).toUpperCase() + P[g][0].slice(1)).replaceAll('{they}', P[g][0]).replaceAll('{Their}', P[g][1].charAt(0).toUpperCase() + P[g][1].slice(1)).replaceAll('{their}', P[g][1]).replaceAll('{them}', P[g][2]);
   };
   const art = (c: Ctx, mood?: Mood, extraFx?: string[]): ArtSpec => {
     const p = who(c);

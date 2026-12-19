@@ -14,5 +14,7 @@ import './arcs/cityArcs';
 import './arcs/arcsD';
 import './cityLife';
 import './arcs/arcsE';
+import './arcs/arcsF';
+import './vignettes2';
 export { DEVIL_STORIES, paymentPhrase } from './devilScenes';
 export { MARKS } from './marks';
