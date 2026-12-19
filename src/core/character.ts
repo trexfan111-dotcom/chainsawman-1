@@ -1,19 +1,27 @@
 import { BALANCE } from './balance';
+import { rollGender, rollName } from './names';
+import { makeNpc } from './people';
 import { Rng } from './rng';
 import { clamp, maxEnergy } from './stats';
 import type { GameState } from './types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
-/** Pure: a newborn rolled from `seed`. */
+/** Pure: a newborn rolled from `seed`, with a Japanese name and two named parents. */
 export function createCharacter(seed: number): GameState {
   const rng = new Rng(seed);
   const roll = (mean: number, spread: number) => Math.round(clamp(rng.around(mean, spread)));
   const lifespan = rng.int(BALANCE.baseLifespan[0], BALANCE.baseLifespan[1]);
-  const state: GameState = {
+  const gender = rollGender(rng);
+  const name = rollName(rng, gender);
+  let state: GameState = {
     version: SAVE_VERSION,
     seed: seed >>> 0,
     rng: 0,
+    given: name.given,
+    family: name.family,
+    gender,
+    look: rng.int(1, 2 ** 30),
     age: 0,
     alive: true,
     species: 'human',
@@ -33,10 +41,8 @@ export function createCharacter(seed: number): GameState {
     contracts: [],
     career: { track: 'none', rank: 0, performance: 0, years: 0 },
     education: 0,
-    relationships: [
-      { id: 'r1', role: 'parent', bond: rng.int(30, 90), alive: true },
-      { id: 'r2', role: 'parent', bond: rng.int(30, 90), alive: rng.chance(0.85) },
-    ],
+    relationships: [],
+    devils: {},
     devilsSlain: 0,
     fearSlain: 0,
     bestRank: 0,
@@ -45,9 +51,14 @@ export function createCharacter(seed: number): GameState {
     targets: [],
     flags: {},
     counters: { baseLifespan: lifespan },
-    nextId: 3,
+    nextId: 1,
     log: [{ age: 0, key: 'life.born' }],
+    scene: null,
+    sceneQueue: [],
   };
+  state = makeNpc(state, rng, { role: 'parent', gender: 'f', family: name.family, ageOffset: rng.int(20, 38), bond: rng.int(30, 90) })[1];
+  const [father, s2] = makeNpc(state, rng, { role: 'parent', gender: 'm', family: name.family, ageOffset: rng.int(22, 42), bond: rng.int(30, 90) });
+  state = rng.chance(0.85) ? s2 : { ...s2, relationships: s2.relationships.map((r) => (r.id === father.id ? { ...r, alive: false } : r)) };
   state.rng = rng.state;
   return state;
 }

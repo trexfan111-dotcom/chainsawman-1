@@ -52,9 +52,14 @@ best score kept in localStorage.
 - `art.ts`: SVG scenes drawn in code (~35 motifs and 13 devil glyphs), seeded so they look the same every time.
 - Content tests check that every key the engine emits has text and art.
 
+## v3: roleplay
+- A scene engine: multi-stage scenarios whose options roll stat checks and branch.
+- 16 unique, persistent devils with their own stories and art. Contracted devils cannot be hunted, and slain devils are reborn after 8–20 years.
+- Named people with Japanese names, anime portraits, traits, and bonds from -100 to 100. Romance (intimacy adults-only, fade to black), marriage, jealousy, betrayal, rivals, murder and prison.
+- Socialize was replaced by a People tab, where any person opens an interaction scene.
+
 ## Left out of v1
-- Character names and portraits.
 - Multiple save slots, achievements, a cloud save.
-- Deep relationship sim (marriage, children, inheritance), a property market, crime/prison.
+- Children and inheritance, a property market, escaping prison.
 - Interactive combat (fights auto-resolve from stats).
 - Localisation beyond the key → string lookup hook.

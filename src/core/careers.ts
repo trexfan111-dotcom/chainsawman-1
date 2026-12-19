@@ -92,6 +92,7 @@ export function canApply(state: GameState, track: CareerTrack): { ok: boolean; r
   if (state.education < t.minEducation && !scoutWaiver) return { ok: false, reason: 'req.education' };
   if (track === 'hunter_public' && state.species === 'fiend' && !state.flags.scouted) return { ok: false, reason: 'req.species' };
   if (state.energy < 1) return { ok: false, reason: 'req.energy' };
+  if (state.prisonUntil !== undefined && state.age < state.prisonUntil) return { ok: false, reason: 'req.prison' };
   if (!meets(state, t.entry)) return { ok: false, reason: 'req.stats' };
   // public bureau refuses fiends and people with too many contracts? -> notoriety check
   if (track === 'hunter_public' && state.flags.bureauBlacklist) return { ok: false, reason: 'req.blacklist' };

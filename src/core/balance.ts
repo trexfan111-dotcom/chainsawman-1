@@ -21,7 +21,6 @@ export const BALANCE = {
     train: { strength: [3, 6], resolve: [1, 3], injuryChance: 0.06, injury: [5, 12] },
     rest: { health: [3, 7], sanity: [2, 5] },
     therapy: { cost: 1500, sanity: [8, 14] },
-    socialize: { bond: [5, 12], sanity: [1, 4] },
     drinkBlood: { blood: [30, 45], sanity: -3, health: [5, 10] },
     gamble: { stake: 1000, winChance: 0.45, payout: 2.1 },
   },
@@ -49,6 +48,7 @@ export const BALANCE = {
     ambushFearScale: 0.5, // ambush devils are weaker than hunted ones
     ambushDamageScale: 0.6,
     fleeChance: 0.35, // non-hunters may escape an ambush they would lose
+    sceneAdvantage: 5, // combat power per point of advantage earned in a hunt scene
   },
 
   contracts: {

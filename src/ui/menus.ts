@@ -1,10 +1,12 @@
-/** Pure view-model builders: turn GameState into selectable menu items. No DOM here. */
+/** Pure view-model builders: turn GameState into selectable menu items (no DOM). */
 import {
   ACTION_ORDER,
   actionAvailability,
   canApply,
   canHunt,
   canSign,
+  inPrison,
+  npcAge,
   TRACKS,
   winChance,
   type Command,
@@ -14,15 +16,19 @@ import {
 } from '../core';
 import { t } from '../content/strings';
 
-export type Tab = 'actions' | 'devils' | 'career' | 'life';
-export const TABS: Tab[] = ['actions', 'devils', 'career', 'life'];
+export type Tab = 'actions' | 'devils' | 'career' | 'people';
+export const TABS: Tab[] = ['actions', 'devils', 'career', 'people'];
 
 export interface MenuItem {
   label: string;
   sub?: string;
   disabled: boolean;
-  command?: Command; // undefined = info row
+  command?: Command;
   header?: boolean;
+  /** Thumbnail kind for the UI to draw. */
+  thumb?: { kind: 'devil'; key: string } | { kind: 'person'; id: string };
+  /** -100..100 bond bar for people. */
+  bond?: number;
 }
 
 export function paymentLabel(p: Payment): string {
@@ -36,37 +42,51 @@ export function paymentLabel(p: Payment): string {
 }
 
 const head = (label: string): MenuItem => ({ label, disabled: true, header: true });
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const ROLE_LABEL: Record<string, string> = {
+  parent: 'Parent', friend: 'Friend', partner: 'Partner', spouse: 'Spouse', ex: 'Ex', rival: 'Rival', devil_companion: 'Devil companion',
+};
 
 export function menuItems(s: GameState, tab: Tab): MenuItem[] {
   switch (tab) {
-    case 'actions':
-      return ACTION_ORDER.map((id) => {
+    case 'actions': {
+      const items: MenuItem[] = ACTION_ORDER.map((id) => {
         const av = actionAvailability(s, id);
         return { label: t('action.' + id), sub: av.ok ? undefined : t(av.reason ?? ''), disabled: !av.ok, command: { type: 'action', id } };
       });
+      if (inPrison(s)) items.unshift(head(`In prison until age ${s.prisonUntil}`));
+      return items;
+    }
     case 'devils': {
-      const items: MenuItem[] = [head('Contracts')];
+      const items: MenuItem[] = [head('Contract offers')];
       s.offers.forEach((o, index) => {
         const c = canSign(s, o);
         items.push({
-          label: `${t(o.devil.concept)}  ·  fear ${o.devil.fear}`,
-          sub: `+${o.power} power · ${paymentLabel(o.payment)}${c.ok ? '' : ' · ' + t(c.reason ?? '')}`,
+          label: `${cap(t(o.devil.concept))} · fear ${o.devil.fear}`,
+          sub: `+${o.power} power · asks ${paymentLabel(o.payment)}${c.ok ? '' : ' · ' + t(c.reason ?? '')}`,
           disabled: !c.ok,
-          command: { type: 'signContract', index },
+          command: { type: 'negotiate', index },
+          thumb: { kind: 'devil', key: o.devil.id },
         });
       });
       if (!s.offers.length) items.push({ label: '—', sub: s.age < 16 ? t('req.age') : undefined, disabled: true });
       items.push(head('Hunt'));
       s.targets.forEach((d, index) => {
         const c = canHunt(s, d);
+        const known = s.devils[d.id]?.known ? ' · weakness known' : '';
         items.push({
-          label: `${t(d.concept)}  ·  fear ${d.fear}`,
-          sub: `win ${Math.round(winChance(s, d) * 100)}% · power ${d.power}${c.ok ? '' : ' · ' + t(c.reason ?? '')}`,
+          label: `${cap(t(d.concept))} · fear ${d.fear}`,
+          sub: `base win ${Math.round(winChance(s, d) * 100)}% · 3-stage hunt${known}${c.ok ? '' : ' · ' + t(c.reason ?? '')}`,
           disabled: !c.ok,
           command: { type: 'hunt', index },
+          thumb: { kind: 'devil', key: d.id },
         });
       });
       if (!s.targets.length) items.push({ label: '—', sub: t('req.hunter'), disabled: true });
+      items.push(head('Bound to you'));
+      for (const c of s.contracts) items.push({ label: cap(t(c.concept)), sub: `+${c.power} power · paid ${paymentLabel(c.payment)} at ${c.signedAge}`, disabled: true, thumb: { kind: 'devil', key: c.devilId } });
+      if (!s.contracts.length) items.push({ label: '—', disabled: true });
       return items;
     }
     case 'career': {
@@ -83,18 +103,34 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
       }
       return items;
     }
-    case 'life': {
-      const items: MenuItem[] = [head('Relationships')];
-      for (const r of s.relationships) items.push({ label: `${r.role} ${r.id}`, sub: r.alive ? `bond ${Math.round(r.bond)}` : 'deceased', disabled: true });
-      items.push(head('Contracts held'));
-      for (const c of s.contracts) items.push({ label: `${t(c.concept)} · fear ${c.fear}`, sub: `+${c.power} power · ${paymentLabel(c.payment)} · age ${c.signedAge}`, disabled: true });
-      if (!s.contracts.length) items.push({ label: '—', disabled: true });
+    case 'people': {
+      const alive = s.relationships.filter((r) => r.alive);
+      const dead = s.relationships.filter((r) => !r.alive);
+      const items: MenuItem[] = [head('People in your life')];
+      const order = ['spouse', 'partner', 'parent', 'friend', 'devil_companion', 'ex', 'rival'];
+      alive.sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
+      for (const r of alive) {
+        const nm = r.family ? `${r.family} ${r.given}` : r.given;
+        const reason = s.energy < 1 ? 'no energy' : inPrison(s) && r.role !== 'devil_companion' ? 'in prison' : '';
+        items.push({
+          label: nm,
+          sub: `${ROLE_LABEL[r.role]}${r.role === 'devil_companion' ? '' : ` · ${npcAge(s, r)}`} · ${r.trait}${reason ? ' · ' + reason : ''}`,
+          disabled: !!reason,
+          command: { type: 'interact', id: r.id },
+          thumb: { kind: 'person', id: r.id },
+          bond: r.bond,
+        });
+      }
+      if (!alive.length) items.push({ label: 'Nobody. Yet.', disabled: true });
+      if (dead.length) {
+        items.push(head('Gone'));
+        for (const r of dead) items.push({ label: r.family ? `${r.family} ${r.given}` : r.given, sub: `${ROLE_LABEL[r.role]} · deceased`, disabled: true, thumb: { kind: 'person', id: r.id } });
+      }
       return items;
     }
   }
 }
 
-/** Indices of items a number key can trigger, in order. */
 export function selectable(items: MenuItem[]): number[] {
   return items.map((it, i) => (it.command && !it.header ? i : -1)).filter((i) => i >= 0);
 }

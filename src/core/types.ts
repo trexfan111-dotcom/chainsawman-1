@@ -1,4 +1,4 @@
-/** All game data types. Every user-facing thing is a key (string id), never prose. */
+/** All game data types. */
 
 export const STAT_KEYS = ['health', 'sanity', 'strength', 'smarts', 'looks', 'resolve'] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
@@ -6,6 +6,7 @@ export type Stats = Record<StatKey, number>;
 
 export type Species = 'human' | 'hybrid' | 'fiend';
 export type LifeStage = 'infant' | 'child' | 'teen' | 'adult' | 'elder';
+export type Gender = 'f' | 'm';
 
 export const BODY_PARTS = ['leftEye', 'rightEye', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg', 'taste', 'hearing'] as const;
 export type BodyPart = (typeof BODY_PARTS)[number];
@@ -19,15 +20,25 @@ export type DeathCause =
   | 'death.combat'
   | 'death.contract'
   | 'death.blood_starved'
+  | 'death.murdered'
   | 'death.event';
 
-/** A devil, generated from a fear concept. `fear` (1-100) drives everything else. */
+/** A devil as it appears in a fight or an offer. `id` is its roster key, e.g. 'fear.elevator'. */
 export interface Devil {
   id: string;
-  concept: string; // e.g. 'fear.fire' — a key, text supplied by content layer
+  concept: string; // same as id
   fear: number; // 1..100
   hp: number;
   power: number;
+}
+
+/** Persistent state of one roster devil in this life's world. */
+export interface DevilRecord {
+  status: 'free' | 'contracted' | 'slain';
+  fear: number;
+  known?: boolean; // weakness learned during a sighting → hunting bonus
+  offended?: boolean; // you refused or cheated it → harsher prices
+  returnsAt?: number; // age at which a slain devil is reborn
 }
 
 export type Payment =
@@ -39,7 +50,7 @@ export type Payment =
 
 export interface ContractOffer {
   devil: Devil;
-  power: number; // combat power granted
+  power: number;
   payment: Payment;
 }
 
@@ -56,21 +67,32 @@ export type CareerTrack = 'none' | 'civilian' | 'hunter_private' | 'hunter_publi
 
 export interface Career {
   track: CareerTrack;
-  rank: number; // 0-based index into the track's rank table
-  performance: number; // 0..100
+  rank: number;
+  performance: number;
   years: number;
 }
 
-export type RelationRole = 'parent' | 'buddy' | 'partner' | 'devil_companion';
+export type RelationRole = 'parent' | 'friend' | 'partner' | 'spouse' | 'ex' | 'rival' | 'devil_companion';
+export type Trait = 'kind' | 'jealous' | 'violent' | 'ambitious' | 'shy' | 'cheerful' | 'cold';
 
+/** A named person (or companion devil) in the player's life. */
 export interface Relationship {
   id: string;
   role: RelationRole;
-  bond: number; // 0..100
+  /** -100 (hatred) .. 100 (devotion). */
+  bond: number;
   alive: boolean;
+  given: string;
+  family: string;
+  gender: Gender;
+  /** Their age = player's age + ageOffset. */
+  ageOffset: number;
+  look: number; // portrait seed
+  trait: Trait;
+  metAge: number;
+  intimate?: boolean;
 }
 
-/** Numeric changes produced by an action/event, shown by the UI next to the key. */
 export interface Deltas {
   stats?: Partial<Stats>;
   money?: number;
@@ -81,17 +103,59 @@ export interface Deltas {
 
 export interface LogEntry {
   age: number;
-  key: string; // 'event.street_ambush', 'action.train', 'hunt.win', ...
+  key: string;
   deltas?: Deltas;
-  ref?: string; // optional extra key (devil concept, body part, career rank...)
+  ref?: string;
+  /** Story entries carry their own prose. */
+  title?: string;
+  text?: string;
 }
 
-export type Education = 0 | 1 | 2 | 3; // none, primary, secondary, academy/university
+export type Education = 0 | 1 | 2 | 3;
+
+export type Mood = 'neutral' | 'happy' | 'angry' | 'sad' | 'scared' | 'smirk' | 'love' | 'dead';
+export type Pose = 'idle' | 'attack' | 'hurt' | 'dead' | 'hidden' | 'offer';
+
+/** Serialisable description of a scene picture; the art layer draws it. */
+export interface ArtSpec {
+  bg: string; // location key
+  devil?: string; // roster key
+  pose?: Pose;
+  /** 'player', a relationship id, or 'stranger' with look/gender given inline. */
+  actors?: { id: string; mood?: Mood; look?: number; gender?: Gender }[];
+  fx?: string[]; // 'slash' | 'claws' | 'blood' | 'hearts' | 'fade' | 'rain' | 'fire' | 'sparks' | 'cuffs'
+}
+
+export type SceneVars = Record<string, string | number>;
+
+export interface SceneStart {
+  scenario: string;
+  vars: SceneVars;
+}
+
+export interface SceneResult {
+  title: string;
+  text: string;
+  art: ArtSpec;
+  deltas?: Deltas;
+  next: string | null;
+}
+
+export interface SceneState extends SceneStart {
+  stage: string;
+  phase: 'choice' | 'result';
+  result?: SceneResult;
+  step: number;
+}
 
 export interface GameState {
   version: number;
   seed: number;
-  rng: number; // current RNG state
+  rng: number;
+  given: string;
+  family: string;
+  gender: Gender;
+  look: number;
   age: number;
   alive: boolean;
   causeOfDeath?: DeathCause;
@@ -99,46 +163,42 @@ export interface GameState {
   stats: Stats;
   money: number;
   lifespan: number;
-  blood: number; // 0..100, matters for hybrid/fiend
-  notoriety: number; // 0..100
+  blood: number;
+  notoriety: number;
   bodyParts: Record<BodyPart, boolean>;
   contracts: Contract[];
   career: Career;
   education: Education;
   relationships: Relationship[];
+  devils: Record<string, DevilRecord>;
   devilsSlain: number;
-  fearSlain: number; // sum of fear of slain devils (score)
+  fearSlain: number;
   bestRank: number;
   energy: number;
-  /** Generated each year; consumed by actions. */
   offers: ContractOffer[];
   targets: Devil[];
   flags: Record<string, boolean>;
   counters: Record<string, number>;
   nextId: number;
   log: LogEntry[];
+  scene: SceneState | null;
+  sceneQueue: SceneStart[];
+  prisonUntil?: number;
 }
 
-/** Commands the UI can dispatch. */
 export type Command =
   | { type: 'ageUp' }
   | { type: 'action'; id: ActionId }
-  | { type: 'signContract'; index: number }
+  | { type: 'negotiate'; index: number }
   | { type: 'hunt'; index: number }
-  | { type: 'applyJob'; track: CareerTrack };
+  | { type: 'interact'; id: string }
+  | { type: 'applyJob'; track: CareerTrack }
+  | { type: 'choose'; option: number }
+  | { type: 'continue' };
 
-export type ActionId =
-  | 'study'
-  | 'train'
-  | 'work'
-  | 'rest'
-  | 'therapy'
-  | 'socialize'
-  | 'drinkBlood'
-  | 'gamble'
-  | 'quitJob';
+export type ActionId = 'study' | 'train' | 'work' | 'rest' | 'therapy' | 'drinkBlood' | 'gamble' | 'quitJob';
 
 export interface Availability {
   ok: boolean;
-  reason?: string; // key such as 'req.age', 'req.energy', 'req.money'
+  reason?: string;
 }

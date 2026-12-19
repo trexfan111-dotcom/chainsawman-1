@@ -135,3 +135,36 @@ button.item:not([disabled]):hover, button.item:not([disabled]):active { border-c
 .k-fail { opacity: 0.6; }
 .death-art { width: min(440px, 100%); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
 .epitaph { max-width: 440px; margin: 0; color: #d6ccc8; font-size: 15px; }
+
+/* ---------- v3: portraits, scenes, people ---------- */
+.me { width: 46px; height: 58px; border-radius: 10px; background: #2a2230; border: 1px solid var(--line); flex: none; }
+.meta .name { font: 700 14px var(--mono); }
+.help.small { font-size: 11px; opacity: .7; margin-top: -8px; }
+.item.has-thumb { padding: 6px 10px; }
+.thumb { width: 52px; height: 52px; border-radius: 8px; flex: none; background: #2a2230; }
+.thumb.devil { width: 64px; height: 48px; }
+.item span { flex: 1; min-width: 0; }
+.bond { height: 4px; background: var(--line); border-radius: 2px; margin-top: 5px; overflow: hidden; max-width: 160px; }
+.bond b { display: block; height: 100%; background: #ff6f9a; }
+.bond.neg b { background: #8a0d12; }
+
+.scene-overlay { align-items: center; }
+.card.scene { width: min(620px, 100%); display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+.card.scene .art { flex: none; }
+.card.scene .scroll { overflow-y: auto; }
+.story p { margin: 0 0 10px; font-size: 15px; line-height: 1.6; color: #e2d8d4; }
+.options { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); min-height: 48px; }
+.opt b { font: 800 15px var(--mono); color: var(--red); min-width: 18px; }
+.opt span { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.opt small { font: 11px var(--mono); color: var(--amber); }
+.opt:hover, .opt:active { border-color: var(--red); background: #1d1416; }
+.card.scene.result .story p:first-child { color: #fff; }
+.age-up[disabled] { opacity: .4; }
+details.final { max-width: 440px; text-align: left; color: #d6ccc8; font-size: 14px; }
+details.final summary { cursor: pointer; color: var(--amber); font: 600 13px var(--mono); }
+@media (max-width: 600px) {
+  .overlay { padding: 8px; }
+  .card.scene { max-height: calc(100vh - 16px); }
+  .story p { font-size: 14px; }
+}

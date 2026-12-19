@@ -1,29 +1,21 @@
 import { BALANCE } from './balance';
 import { isHunter } from './careers';
-import { fight } from './combat';
-import { devilPower, generateDevil } from './devils';
+import { inPrison } from './combat';
+import { pickFreeDevil } from './devils';
+import { rollGender, rollName } from './names';
+import { byRole, canDate, companionDevil, isEnemy, partnerOf, romanceOffset } from './people';
 import type { Rng } from './rng';
-import { addLog, applyAndLog, applyDeltas, newId } from './stats';
-import type { Deltas, GameState, RelationRole } from './types';
+import { startScene } from './scenes';
+import { addLog, applyAndLog, applyDeltas } from './stats';
+import type { Deltas, GameState, SceneStart } from './types';
 
 /**
- * Random yearly events as data. No prose: `key` is looked up by the content layer.
- * - `when`    gate (pure)
- * - `weight`  number or function of state
- * - `deltas`  simple numeric effects
- * - `special` effects too complex for deltas, implemented in SPECIALS below
+ * Random yearly events. Three kinds:
+ *  - `deltas`: simple numeric effect, shown as a card
+ *  - `special`: custom effect, shown as a card
+ *  - `scene`: starts an interactive scene (devil encounters, relationships)
  */
-export type SpecialId =
-  | 'ambush'
-  | 'heartFusion'
-  | 'parentDies'
-  | 'meet:buddy'
-  | 'meet:partner'
-  | 'meet:devil_companion'
-  | 'partnerLeaves'
-  | 'buddyDies'
-  | 'bureauScout'
-  | 'blacklist';
+export type SpecialId = 'heartFusion' | 'parentDies' | 'companion' | 'friendDies' | 'bureauScout' | 'blacklist';
 
 export interface EventDef {
   key: string;
@@ -33,92 +25,142 @@ export interface EventDef {
   when?: (s: GameState) => boolean;
   deltas?: Deltas | ((s: GameState, rng: Rng) => Deltas);
   special?: SpecialId;
+  scene?: (s: GameState, rng: Rng) => [SceneStart | null, GameState];
 }
 
-const has = (s: GameState, role: RelationRole) => s.relationships.some((r) => r.role === role && r.alive);
+const free = (s: GameState) => !inPrison(s);
+
+/** A stranger described only by scene vars until the player decides to keep them around. */
+function strangerVars(s: GameState, rng: Rng, romance: boolean) {
+  const gender = rollGender(rng);
+  const name = rollName(rng, gender);
+  return {
+    sgiven: name.given,
+    sfamily: name.family,
+    sgender: gender,
+    slook: rng.int(1, 2 ** 30),
+    soffset: romance ? romanceOffset(s, rng) : rng.int(-2, 3),
+  };
+}
+
+function devilScene(scenario: string, bias: number) {
+  return (s: GameState, rng: Rng): [SceneStart | null, GameState] => {
+    const [d, n] = pickFreeDevil(s, rng, bias);
+    return d ? [{ scenario, vars: { devil: d.id } }, n] : [null, n];
+  };
+}
+
+const pickId = (rng: Rng, ids: string[]) => (ids.length ? rng.pick(ids) : '');
 
 export const EVENTS: readonly EventDef[] = [
-  // childhood
+  // ---------- childhood ----------
   { key: 'event.childhood_illness', minAge: 0, maxAge: 12, weight: 6, deltas: (_s, r) => ({ stats: { health: -r.int(5, 15) } }) },
   { key: 'event.gifted_teacher', minAge: 6, maxAge: 17, weight: 5, deltas: (_s, r) => ({ stats: { smarts: r.int(4, 9) } }) },
   { key: 'event.schoolyard_fight', minAge: 7, maxAge: 17, weight: 5, deltas: (_s, r) => ({ stats: { strength: r.int(2, 5), health: -r.int(2, 6), resolve: 2 } }) },
-  { key: 'event.met_buddy', minAge: 8, maxAge: 60, weight: 5, when: (s) => !has(s, 'buddy'), special: 'meet:buddy' },
-
-  // world of devils
-  { key: 'event.devil_sighting', minAge: 5, maxAge: 120, weight: 5, deltas: (_s, r) => ({ stats: { sanity: -r.int(2, 6) } }) },
-  { key: 'event.street_ambush', minAge: 12, maxAge: 120, weight: (s) => (isHunter(s) ? 3 : 4), special: 'ambush' },
-  { key: 'event.nightmares', minAge: 6, maxAge: 120, weight: 6, when: (s) => s.stats.sanity < 45, deltas: (_s, r) => ({ stats: { sanity: -r.int(3, 7), health: -2 } }) },
   {
-    key: 'event.devil_heart',
-    minAge: 14,
-    maxAge: 70,
+    key: 'scene.parent_talk', minAge: 6, maxAge: 17, weight: 4,
+    when: (s) => byRole(s, 'parent').length > 0,
+    scene: (s, rng) => [{ scenario: 'rel.parent_talk', vars: { npc: pickId(rng, byRole(s, 'parent').map((r) => r.id)) } }, s],
+  },
+
+  // ---------- devils (interactive) ----------
+  { key: 'scene.sighting', minAge: 6, maxAge: 120, weight: 7, when: free, scene: devilScene('sighting', 0) },
+  { key: 'scene.ambush', minAge: 12, maxAge: 120, weight: (s) => (isHunter(s) ? 3 : 4), when: free, scene: devilScene('ambush', 0) },
+  {
+    key: 'scene.whisper', minAge: 16, maxAge: 90, weight: 2.5,
+    when: (s) => free(s) && s.offers.length > 0,
+    scene: (s, rng) => [{ scenario: 'contract', vars: { devil: rng.pick(s.offers).devil.id, unprompted: 1 } }, s],
+  },
+  { key: 'event.nightmares', minAge: 6, maxAge: 120, weight: 5, when: (s) => s.stats.sanity < 45, deltas: (_s, r) => ({ stats: { sanity: -r.int(3, 7), health: -2 } }) },
+  {
+    key: 'event.devil_heart', minAge: 14, maxAge: 70,
     weight: (s) => (s.stats.health < 30 ? 0.25 : 0.04) * (isHunter(s) ? 2 : 1),
-    when: (s) => s.species === 'human' && !s.flags.heartRefused,
+    when: (s) => s.species === 'human',
     special: 'heartFusion',
   },
-  { key: 'event.devil_companion', minAge: 16, maxAge: 80, weight: 0.8, when: (s) => !has(s, 'devil_companion'), special: 'meet:devil_companion' },
-  { key: 'event.bureau_scout', minAge: 15, maxAge: 28, weight: 3, when: (s) => s.stats.strength >= 45 && !s.flags.scouted && s.career.track !== 'hunter_public', special: 'bureauScout' },
+  { key: 'event.devil_companion', minAge: 16, maxAge: 80, weight: 0.8, when: (s) => byRole(s, 'devil_companion').length === 0, special: 'companion' },
+  { key: 'event.bureau_scout', minAge: 15, maxAge: 28, weight: 3, when: (s) => s.stats.strength >= 45 && !s.flags.scouted && s.career.track !== 'hunter_public' && !s.flags.criminalRecord, special: 'bureauScout' },
 
-  // hunters
+  // ---------- hunters ----------
   { key: 'event.massacre_survivor', minAge: 16, maxAge: 120, weight: 3, when: isHunter, deltas: (_s, r) => ({ stats: { sanity: -r.int(8, 16), resolve: r.int(4, 8) } }) },
-  { key: 'event.colleague_funeral', minAge: 16, maxAge: 120, weight: 3, when: (s) => isHunter(s) && has(s, 'buddy'), special: 'buddyDies' },
+  { key: 'event.colleague_funeral', minAge: 16, maxAge: 120, weight: 3, when: (s) => isHunter(s) && byRole(s, 'friend').length > 0, special: 'friendDies' },
   { key: 'event.public_hero', minAge: 16, maxAge: 120, weight: 3, when: (s) => s.notoriety >= 35, deltas: (s) => ({ money: 2000 + s.notoriety * 150, stats: { sanity: 3 } }) },
   { key: 'event.bureau_blacklist', minAge: 18, maxAge: 120, weight: 4, when: (s) => s.contracts.length >= 4 && s.career.track === 'hunter_public' && !s.flags.bureauBlacklist, special: 'blacklist' },
 
-  // body / species
+  // ---------- body / species ----------
   { key: 'event.blood_cravings', minAge: 0, maxAge: 120, weight: 5, when: (s) => s.species !== 'human', deltas: (_s, r) => ({ blood: -r.int(10, 20), stats: { sanity: -3 } }) },
   { key: 'event.elder_frailty', minAge: 60, maxAge: 120, weight: 6, when: (s) => s.species === 'human', deltas: (_s, r) => ({ stats: { health: -r.int(4, 10) } }) },
   { key: 'event.medical_breakthrough', minAge: 25, maxAge: 120, weight: 1, deltas: (_s, r) => ({ stats: { health: r.int(5, 12) }, lifespan: 1 }) },
 
-  // family & relationships
-  { key: 'event.parent_dies', minAge: 10, maxAge: 80, weight: (s) => 1 + s.age / 15, when: (s) => has(s, 'parent'), special: 'parentDies' },
-  { key: 'event.met_partner', minAge: 17, maxAge: 70, weight: (s) => 1 + s.stats.looks / 25, when: (s) => !has(s, 'partner'), special: 'meet:partner' },
-  { key: 'event.partner_leaves', minAge: 17, maxAge: 120, weight: 5, when: (s) => s.relationships.some((r) => r.role === 'partner' && r.alive && r.bond < 30), special: 'partnerLeaves' },
+  // ---------- people (interactive) ----------
+  { key: 'event.parent_dies', minAge: 10, maxAge: 80, weight: (s) => 0.6 + s.age / 25, when: (s) => byRole(s, 'parent').length > 0, special: 'parentDies' },
+  {
+    key: 'scene.meet_friend', minAge: 6, maxAge: 80, weight: (s) => (byRole(s, 'friend').length < 3 ? 5 : 1.5), when: free,
+    scene: (s, rng) => [{ scenario: 'rel.meet', vars: { ...strangerVars(s, rng, false), romance: 0 } }, s],
+  },
+  {
+    key: 'scene.meet_romance', minAge: 16, maxAge: 70, weight: (s) => (partnerOf(s) ? 0.8 : 1 + s.stats.looks / 30), when: free,
+    scene: (s, rng) => [{ scenario: 'rel.meet', vars: { ...strangerVars(s, rng, true), romance: 1 } }, s],
+  },
+  {
+    key: 'scene.confession', minAge: 14, maxAge: 70, weight: 3,
+    when: (s) => !partnerOf(s) && byRole(s, 'friend').some((r) => r.bond >= 55 && canDate(s, r)),
+    scene: (s, rng) => [{ scenario: 'rel.confession', vars: { npc: pickId(rng, byRole(s, 'friend').filter((r) => r.bond >= 55 && canDate(s, r)).map((r) => r.id)) } }, s],
+  },
+  {
+    key: 'scene.date_night', minAge: 16, maxAge: 90, weight: 3, when: (s) => !!partnerOf(s) && free(s),
+    scene: (s) => [{ scenario: 'rel.date_night', vars: { npc: partnerOf(s)!.id } }, s],
+  },
+  {
+    key: 'scene.jealousy', minAge: 16, maxAge: 90, weight: (s) => (partnerOf(s)?.trait === 'jealous' ? 4 : 1.5),
+    when: (s) => !!partnerOf(s) && byRole(s, 'friend').length > 0,
+    scene: (s, rng) => [{ scenario: 'rel.jealousy', vars: { npc: partnerOf(s)!.id, other: pickId(rng, byRole(s, 'friend').map((r) => r.id)) } }, s],
+  },
+  {
+    key: 'scene.betrayal', minAge: 17, maxAge: 90, weight: 3, when: (s) => (partnerOf(s)?.bond ?? 100) < 35,
+    scene: (s) => [{ scenario: 'rel.betrayal', vars: { npc: partnerOf(s)!.id } }, s],
+  },
+  {
+    key: 'scene.proposal', minAge: 20, maxAge: 80, weight: 3, when: (s) => partnerOf(s)?.role === 'partner' && partnerOf(s)!.bond >= 75,
+    scene: (s) => [{ scenario: 'rel.proposal', vars: { npc: partnerOf(s)!.id } }, s],
+  },
+  {
+    key: 'scene.new_rival', minAge: 10, maxAge: 80, weight: (s) => (byRole(s, 'rival').length ? 1 : 3), when: free,
+    scene: (s, rng) => [{ scenario: 'rel.rival_insult', vars: { ...strangerVars(s, rng, false) } }, s],
+  },
+  {
+    key: 'scene.rival_attack', minAge: 14, maxAge: 90, weight: 4,
+    when: (s) => s.relationships.some((r) => isEnemy(r) && r.bond <= -60),
+    scene: (s, rng) => [{ scenario: 'rel.rival_attack', vars: { npc: pickId(rng, s.relationships.filter((r) => isEnemy(r) && r.bond <= -60).map((r) => r.id)) } }, s],
+  },
 
-  // money
+  // ---------- money ----------
   { key: 'event.found_money', minAge: 6, maxAge: 120, weight: 3, deltas: (_s, r) => ({ money: r.int(50, 800) }) },
   { key: 'event.tax_audit', minAge: 20, maxAge: 120, weight: 2, when: (s) => s.money > 20000, deltas: (s) => ({ money: -Math.round(s.money * 0.15) }) },
   { key: 'event.workplace_injury', minAge: 16, maxAge: 120, weight: 3, when: (s) => s.career.track === 'civilian', deltas: (_s, r) => ({ stats: { health: -r.int(5, 12) } }) },
   { key: 'event.lottery_win', minAge: 18, maxAge: 120, weight: 0.15, deltas: (_s, r) => ({ money: r.int(50000, 250000) }) },
 ];
 
-function meet(state: GameState, role: RelationRole, rng: Rng): GameState {
-  const [id, s] = newId(state, 'r');
-  return { ...s, relationships: [...s.relationships, { id, role, bond: rng.int(40, 70), alive: true }] };
-}
-
 const SPECIALS: Record<SpecialId, (s: GameState, rng: Rng, key: string) => GameState> = {
-  ambush(s, rng, key) {
-    const [id, s2] = newId(s, 'd');
-    // ambushes are usually weak devils
-    const base = generateDevil(rng, id, 0);
-    const fear = Math.max(1, Math.round(base.fear * BALANCE.combat.ambushFearScale));
-    const devil = { ...base, fear, power: Math.round(devilPower(fear)) };
-    return fight(addLog(s2, { key, ref: devil.concept }), devil, rng, 'ambush');
-  },
   heartFusion(s, _rng, key) {
-    // Fusing with a devil heart: full heal, becomes hybrid, lifespan extended.
     let n = applyDeltas({ ...s, species: 'hybrid', blood: 60 }, { stats: { health: 100, sanity: -10 }, lifespan: BALANCE.hybrid.lifespanBonus }).state;
     n = { ...n, bodyParts: { leftEye: true, rightEye: true, leftArm: true, rightArm: true, leftLeg: true, rightLeg: true, taste: n.bodyParts.taste, hearing: n.bodyParts.hearing } };
     return addLog(n, { key, ref: 'species.hybrid' });
   },
   parentDies(s, rng, key) {
-    const alive = s.relationships.filter((r) => r.role === 'parent' && r.alive);
-    const target = rng.pick(alive);
+    const target = rng.pick(byRole(s, 'parent'));
     const relationships = s.relationships.map((r) => (r.id === target.id ? { ...r, alive: false } : r));
     return applyAndLog({ ...s, relationships }, key, { stats: { sanity: -12 }, money: rng.int(0, 15000) }, target.id);
   },
-  'meet:buddy': (s, rng, key) => addLog(meet(s, 'buddy', rng), { key }),
-  'meet:partner': (s, rng, key) => applyAndLog(meet(s, 'partner', rng), key, { stats: { sanity: 6 } }),
-  'meet:devil_companion': (s, rng, key) => addLog(meet(s, 'devil_companion', rng), { key }),
-  partnerLeaves(s, _rng, key) {
-    const relationships = s.relationships.map((r) => (r.role === 'partner' && r.alive ? { ...r, alive: false } : r));
-    return applyAndLog({ ...s, relationships }, key, { stats: { sanity: -10 } });
+  companion(s, rng, key) {
+    const n = companionDevil(s, rng);
+    return addLog(n, { key, ref: n.relationships[n.relationships.length - 1].id });
   },
-  buddyDies(s, rng, key) {
+  friendDies(s, rng, key) {
     if (!rng.chance(0.4)) return applyAndLog(s, key, { stats: { sanity: -4 } }, 'other');
-    const relationships = s.relationships.map((r) => (r.role === 'buddy' && r.alive ? { ...r, alive: false } : r));
-    return applyAndLog({ ...s, relationships }, key, { stats: { sanity: -15, resolve: 5 } }, 'buddy');
+    const f = rng.pick(byRole(s, 'friend'));
+    const relationships = s.relationships.map((r) => (r.id === f.id ? { ...r, alive: false } : r));
+    return applyAndLog({ ...s, relationships }, `${key}`, { stats: { sanity: -15, resolve: 5 } }, f.id);
   },
   bureauScout(s, _rng, key) {
     return applyAndLog({ ...s, flags: { ...s.flags, scouted: true } }, key, { stats: { resolve: 5 } });
@@ -138,21 +180,27 @@ export function eventWeight(e: EventDef, s: GameState): number {
 }
 
 export function applyEvent(s: GameState, e: EventDef, rng: Rng): GameState {
+  if (e.scene) {
+    const [start, n] = e.scene(s, rng);
+    return start ? startScene(n, start) : n;
+  }
   if (e.special) return SPECIALS[e.special](s, rng, e.key);
   const d = typeof e.deltas === 'function' ? e.deltas(s, rng) : (e.deltas ?? {});
   return applyAndLog(s, e.key, d);
 }
 
-/** Roll 0..maxPerYear events, no repeats in one year. */
+/** Roll up to maxPerYear events, no repeats, at most one interactive scene per year. */
 export function rollEvents(state: GameState, rng: Rng): GameState {
   let s = state;
   const seen = new Set<string>();
+  let scenes = 0;
   for (let i = 0; i < BALANCE.events.maxPerYear; i++) {
     if (!rng.chance(BALANCE.events.baseChance / (i + 1))) break;
-    const pool = eligibleEvents(s).filter((e) => !seen.has(e.key));
+    const pool = eligibleEvents(s).filter((e) => !seen.has(e.key) && !(e.scene && scenes >= 1));
     const e = rng.weighted(pool, (x) => eventWeight(x, s));
     if (!e) break;
     seen.add(e.key);
+    if (e.scene) scenes++;
     s = applyEvent(s, e, rng);
     if (s.stats.health <= 0) break;
   }

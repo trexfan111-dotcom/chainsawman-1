@@ -1,29 +1,52 @@
 import { BALANCE } from './balance';
-import { generateDevil } from './devils';
+import { pickFreeDevil, setDevil } from './devils';
 import type { Rng } from './rng';
-import { addLog, applyDeltas, newId, round1 } from './stats';
+import { addLog, applyDeltas, round1 } from './stats';
 import type { BodyPart, Contract, ContractOffer, GameState, Payment } from './types';
 import { BODY_PARTS } from './types';
 
 const C = BALANCE.contracts;
 
 /** Price a devil asks, scaled by its fear. Only asks for body parts the player still has. */
-export function rollPayment(rng: Rng, fear: number, state: GameState): Payment {
+export function rollPayment(rng: Rng, fear: number, state: GameState, offended = false): Payment {
+  const f = offended ? fear * 1.5 : fear;
   const remaining = BODY_PARTS.filter((p) => state.bodyParts[p]);
   const kinds: Payment['kind'][] = ['lifespan', 'memories', 'sanity', 'bloodTithe'];
   if (remaining.length) kinds.push('bodyPart', 'bodyPart');
   const kind = rng.pick(kinds);
   switch (kind) {
     case 'lifespan':
-      return { kind, years: Math.max(1, Math.round(fear * C.lifespanYearsPerFear)) };
+      return { kind, years: Math.max(1, Math.round(f * C.lifespanYearsPerFear)) };
     case 'memories':
-      return { kind, amount: Math.max(3, Math.round(fear * C.memoriesPerFear)) };
+      return { kind, amount: Math.max(3, Math.round(f * C.memoriesPerFear)) };
     case 'sanity':
-      return { kind, amount: Math.max(3, Math.round(fear * C.sanityPerFear)) };
+      return { kind, amount: Math.max(3, Math.round(f * C.sanityPerFear)) };
     case 'bloodTithe':
-      return { kind, perYear: Math.max(1, round1(fear * C.tithePerFear)) };
+      return { kind, perYear: Math.max(1, round1(f * C.tithePerFear)) };
     case 'bodyPart':
       return { kind, part: rng.pick(remaining) };
+  }
+}
+
+/** Successful haggling: roughly half the price (a body part becomes years instead). */
+export function cheaper(p: Payment): Payment {
+  switch (p.kind) {
+    case 'lifespan': return { kind: 'lifespan', years: Math.max(1, Math.round(p.years / 2)) };
+    case 'memories': return { kind: 'memories', amount: Math.max(2, Math.round(p.amount / 2)) };
+    case 'sanity': return { kind: 'sanity', amount: Math.max(2, Math.round(p.amount / 2)) };
+    case 'bloodTithe': return { kind: 'bloodTithe', perYear: Math.max(0.5, round1(p.perYear / 2)) };
+    case 'bodyPart': return { kind: 'lifespan', years: 4 };
+  }
+}
+
+/** Failed haggling: the devil raises its price by half. */
+export function harsher(p: Payment): Payment {
+  switch (p.kind) {
+    case 'lifespan': return { kind: 'lifespan', years: Math.round(p.years * 1.5) + 1 };
+    case 'memories': return { kind: 'memories', amount: Math.round(p.amount * 1.5) + 1 };
+    case 'sanity': return { kind: 'sanity', amount: Math.round(p.amount * 1.5) + 1 };
+    case 'bloodTithe': return { kind: 'bloodTithe', perYear: round1(p.perYear * 1.5) + 0.5 };
+    case 'bodyPart': return p;
   }
 }
 
@@ -35,11 +58,13 @@ export function generateOffers(rng: Rng, state: GameState, count: number): { sta
   let s = state;
   const offers: ContractOffer[] = [];
   const bias = Math.min(1, s.notoriety / 100);
+  const seen: string[] = s.targets.map((t) => t.id);
   for (let i = 0; i < count; i++) {
-    const [id, s2] = newId(s, 'd');
+    const [devil, s2] = pickFreeDevil(s, rng, bias, seen);
     s = s2;
-    const devil = generateDevil(rng, id, bias);
-    offers.push({ devil, power: contractPower(devil.fear), payment: rollPayment(rng, devil.fear, s) });
+    if (!devil) break;
+    seen.push(devil.id);
+    offers.push({ devil, power: contractPower(devil.fear), payment: rollPayment(rng, devil.fear, s, s.devils[devil.id]?.offended) });
   }
   return { state: s, offers };
 }
@@ -48,7 +73,9 @@ export function canSign(state: GameState, offer: ContractOffer | undefined): { o
   if (!offer) return { ok: false, reason: 'req.offer' };
   if (state.age < C.minAge) return { ok: false, reason: 'req.age' };
   if (state.energy < 1) return { ok: false, reason: 'req.energy' };
+  if (state.prisonUntil !== undefined && state.age < state.prisonUntil) return { ok: false, reason: 'req.prison' };
   if (state.contracts.some((c) => c.devilId === offer.devil.id)) return { ok: false, reason: 'req.duplicate' };
+  if (state.devils[offer.devil.id] && state.devils[offer.devil.id].status !== 'free') return { ok: false, reason: 'req.unavailable' };
   if (offer.payment.kind === 'bodyPart' && !state.bodyParts[offer.payment.part]) return { ok: false, reason: 'req.part' };
   return { ok: true };
 }
@@ -60,16 +87,16 @@ export function losePart(state: GameState, part: BodyPart): GameState {
   return applyDeltas({ ...state, bodyParts }, { stats: { looks: looksHit } }).state;
 }
 
-/** Pay the immediate part of the price. Blood tithes are charged yearly in aging. */
 export function payImmediate(state: GameState, p: Payment): GameState {
   switch (p.kind) {
     case 'lifespan':
       return applyDeltas(state, { lifespan: -p.years }).state;
     case 'bodyPart':
-      return losePart(state, p.part);
+      return { ...losePart(state, p.part), flags: { ...state.flags, [`paid:${p.part}`]: true } };
     case 'memories': {
       const s = applyDeltas(state, { stats: { smarts: -p.amount } }).state;
-      const relationships = s.relationships.map((r) => ({ ...r, bond: Math.max(0, r.bond - p.amount) }));
+      // forgetting people pulls every bond toward zero
+      const relationships = s.relationships.map((r) => ({ ...r, bond: r.bond > 0 ? Math.max(0, r.bond - p.amount) : Math.min(0, r.bond + p.amount) }));
       return { ...s, relationships };
     }
     case 'sanity':
@@ -79,10 +106,9 @@ export function payImmediate(state: GameState, p: Payment): GameState {
   }
 }
 
-export function signContract(state: GameState, index: number): GameState {
-  const offer = state.offers[index];
-  const check = canSign(state, offer);
-  if (!check.ok) return addLog(state, { key: 'fail.contract', ref: check.reason });
+/** Sign an offer (no energy cost: the scene that leads here already paid it). */
+export function signOffer(state: GameState, offer: ContractOffer): GameState {
+  if (state.contracts.some((c) => c.devilId === offer.devil.id)) return state;
   const contract: Contract = {
     devilId: offer.devil.id,
     concept: offer.devil.concept,
@@ -92,14 +118,29 @@ export function signContract(state: GameState, index: number): GameState {
     signedAge: state.age,
   };
   let s = payImmediate(state, offer.payment);
-  if (offer.payment.kind === 'bodyPart') s = { ...s, flags: { ...s.flags, [`paid:${offer.payment.part}`]: true } };
+  s = setDevil(s, offer.devil.id, { status: 'contracted' });
   s = {
     ...s,
-    energy: s.energy - 1,
     contracts: [...s.contracts, contract],
-    offers: s.offers.filter((_, i) => i !== index),
+    offers: s.offers.filter((o) => o.devil.id !== offer.devil.id),
+    targets: s.targets.filter((t) => t.id !== offer.devil.id),
   };
   return addLog(s, { key: 'contract.signed', ref: `${offer.devil.concept}|${offer.payment.kind}` });
+}
+
+/** Index-based signing kept for tests and bots: checks, spends energy, signs. */
+export function signContract(state: GameState, index: number): GameState {
+  const offer = state.offers[index];
+  const check = canSign(state, offer);
+  if (!check.ok) return addLog(state, { key: 'fail.contract', ref: check.reason });
+  return signOffer({ ...state, energy: state.energy - 1 }, offer);
+}
+
+/** Contracts die with their holder: free every bound devil. */
+export function releaseAll(state: GameState): GameState {
+  let s = state;
+  for (const c of state.contracts) s = setDevil(s, c.devilId, { status: 'free' });
+  return { ...s, contracts: [] };
 }
 
 export function totalContractPower(state: GameState): number {

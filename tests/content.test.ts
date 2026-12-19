@@ -18,6 +18,7 @@ function engineKeys(): string[] {
   for (const m of src.matchAll(/'((?:event|action|career|contract|hunt|ambush|body|species|edu|death|fail|life)\.[a-z_]+)'/g)) keys.add(m[1]);
   for (const src of ['hunt', 'ambush']) for (const r of ['win', 'loss']) keys.add(`${src}.${r}`);
   keys.delete('species.hybrid'); // used as a ref, never logged as a key
+  for (const k of [...keys]) if (k.startsWith('scene.')) keys.delete(k);
   return [...keys];
 }
 
@@ -38,7 +39,7 @@ describe('content coverage', () => {
   });
 
   it('every event in the table has text and art', () => {
-    for (const e of EVENTS) {
+    for (const e of EVENTS.filter((x) => !x.scene)) {
       assert.ok(NARRATIVE[e.key], e.key);
       assert.ok(hasArt(e.key), e.key);
     }
@@ -56,7 +57,8 @@ describe('narrate', () => {
     const samples = [
       { age: 30, key: 'contract.signed', ref: 'fear.fire|lifespan' },
       { age: 30, key: 'hunt.win', ref: 'fear.dogs' },
-      { age: 30, key: 'event.street_ambush', ref: 'fear.rot' },
+      { age: 30, key: 'ambush.win', ref: 'fear.mirror' },
+      { age: 30, key: 'life.prison', ref: '12' },
       { age: 30, key: 'body.lost', ref: 'leftArm' },
       { age: 30, key: 'career.promoted', ref: 'rank.pub.3' },
       { age: 30, key: 'fail.action', ref: 'study|req.energy' },
@@ -76,8 +78,12 @@ describe('narrate', () => {
     const e = { age: 40, key: 'event.devil_sighting' };
     assert.deepEqual(narrate(e, 9), narrate(e, 9));
   });
-  it('uses ref-specific overrides', () => {
-    assert.equal(narrate({ age: 1, key: 'event.colleague_funeral', ref: 'buddy' }).title, 'Your friend is gone');
+  it('names people by id', () => {
+    const told = narrate({ age: 1, key: 'event.colleague_funeral', ref: 'p7' }, 0, () => 'Sato Ren');
+    assert.equal(told.title, 'Sato Ren is gone');
+  });
+  it('story entries keep their own prose', () => {
+    assert.equal(narrate({ age: 1, key: 'story', title: 'T', text: 'X' }).text, 'X');
   });
 });
 

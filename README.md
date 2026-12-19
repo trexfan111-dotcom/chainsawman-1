@@ -1,15 +1,22 @@
 # Bloodpact Life
 
-An original BitLife-style text life simulator. In its world, devils are born from human fears, and people trade pieces of themselves for power. Every event pops up as an illustrated card with its own text and stat changes.
+An original BitLife-style life simulator. In its world, devils are born from human fears, and people trade pieces of themselves for power. Devil encounters and relationships play out as illustrated roleplay scenes. Each stage of a scene gives you choices (A, B, C, D), and your stats decide whether they succeed.
 
-- **Text:** every event, outcome and death has 1–3 original variants (`src/content/narrative.ts`). The same life and year always pick the same variant.
-- **Images:** every illustration is SVG drawn in code (`src/content/art.ts`), so there are no image files and nothing to license. Devils share a horned silhouette, with a symbol and colour for the fear they represent. Wins add a slash and losses add claw marks.
+**Content note:** includes violence, murder and adult relationships. Intimate scenes are adults-only (both characters 18+) and fade to black.
+
+## What's in it
+- **16 unique devils**, from the Vending Machine Devil to the Blackout Devil. Each has its own design, lair, sighting, bargaining voice, a 3-stage hunt and an ambush. They persist through your life. A devil you have a contract with can never be hunted, and a killed devil stays dead until it is reborn years later.
+- **Roleplay scenes** with branching A/B/C/D choices. Each choice shows its stat check and odds, and every stage has its own picture.
+- **Relationships:** everyone has a Japanese name, an anime-style portrait and a personality. Meet people, make friends, date, fall in love, marry, get jealous, get cheated on, make enemies, take revenge, or commit murder (and possibly go to prison).
+- **Contracts:** haggle with a devil, accept, refuse (it remembers), or offer someone you hate in your place.
+
+- **Images:** everything is SVG drawn in code, so there are no image files and nothing to license. `src/art/portrait.ts` draws anime portraits from a seed, `src/art/devilArt.ts` holds the 16 devil designs and their poses, `src/art/backgrounds.ts` has 22 locations plus effects, and `src/art/scene.ts` combines them.
 
 ## Run
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # 108 tests: game rules, plus text and art coverage for every key
+npm test           # 150 tests: rules, the contract fix, names, and fuzzing of every scene
 npm run simulate   # balance harness: plays thousands of lives with 4 bot strategies
 npm run build      # typecheck + production build into dist/
 ```
@@ -19,8 +26,9 @@ A ready-built copy is already in `dist/`. Any static server can host it (`npx se
 | Keyboard | Touch | |
 |---|---|---|
 | Space / Enter | AGE +1 button | Advance a year / dismiss an event card |
-| 1–9 | tap a row | Choose an action, contract, hunt or job |
-| Q / E, ← / → | tap tabs | Switch Actions / Devils / Career / Life |
+| 1–9 | tap a row | Choose an action, contract, hunt, job or person |
+| A–D (or 1–4) | tap an option | Pick a choice in a scene |
+| Q / E, ← / → | tap tabs | Switch Actions / Devils / Career / People |
 | M | 🔊 | Mute |
 | Esc | ☰ | Menu |
 | N / C | buttons | New life / continue |
@@ -39,7 +47,16 @@ src/core/        pure rules, no DOM. dispatch(state, command) -> state
   devils.ts      fear concepts and devil generation
   events.ts      weighted random event table (data and special effects)
   score.ts       scoring
-src/content/     strings.ts (labels and devil names), narrative.ts (event text), art.ts (SVG illustrations)
+  story.ts       scene engine API (stages, options, checks)
+  scenes.ts      start / choose / continue, and the view for the UI
+  people.ts      named people, bonds, murder, prison
+  names.ts       Japanese name lists
+src/story/       all roleplay content
+  devils/*.ts    the 16 devil stories (sighting, voice, hunt, ambush)
+  devilScenes.ts turns devil stories into scenarios
+  relationships.ts meeting, dating, intimacy, jealousy, betrayal, rivals, murder
+src/art/         portraits, devil designs, backgrounds, scene composer
+src/content/     labels, short event-card text, event-card art
 src/platform/    localStorage saves and best score, synthesized Web Audio SFX
 src/ui/          DOM rendering and keyboard/touch input; menus.ts is a pure view-model
 tests/           node:test unit tests
@@ -48,9 +65,10 @@ scripts/         simulate.ts balance harness
 The RNG state is stored in the game state, so a whole life replays the same way from its seed.
 
 ## Adding content
-- **Event:** add a row to `EVENTS` in `events.ts`, its text to `NARRATIVE` in `narrative.ts`, and a picture to `SPECS` in `art.ts` (pick a motif and a hue). `tests/content.test.ts` fails if any of the three is missing.
+- **New devil:** add it to `CONCEPTS` in `core/devils.ts`, give it a name in `content/strings.ts`, write its `DevilStory` in `src/story/devils/` (copy an existing one), and draw it in `art/devilArt.ts`. The tests fail if any of these is missing.
+- **New scene:** write a `Scenario` (see `src/story/relationships.ts`), `register()` it, and trigger it from an `EVENTS` row with a `scene` field. Add it to the fuzz list in `tests/story.test.ts`.
+- **Event card:** add a row to `EVENTS` in `events.ts`, its text to `NARRATIVE` in `narrative.ts`, and a picture to `SPECS` in `content/art.ts`.
 - **Text variants:** add more strings to a key's `text` array. Placeholders: `{devil}`, `{part}`, `{rank}`, `{price}`, `{reason}`.
-- **Devil kind:** add a row to `CONCEPTS` in `devils.ts`, a name in `strings.ts`, and a glyph and hue in `art.ts`.
 - **Your own image files:** have `artFor` return `<img src="...">` for the keys you have files for. The card shows whatever markup it returns.
 - **Balance:** edit `balance.ts`, then run `npm run simulate`.
 

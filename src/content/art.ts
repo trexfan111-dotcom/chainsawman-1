@@ -3,6 +3,9 @@
  * and with no image files to license. artFor(key, ref, seed) returns an <svg> string.
  * Scenes are 320×180, built from a tinted backdrop, seeded particles, and a motif.
  */
+import { backgroundSvg, fxSvg } from '../art/backgrounds';
+import { devilSvg } from '../art/devilArt';
+import { DEVIL_STORIES } from '../story';
 import { hashStr } from './hash';
 
 type Motif = (c: string) => string;
@@ -150,9 +153,6 @@ const SPECS: Record<string, ArtSpec> = {
   'event.childhood_illness': { motif: 'thermometer', hue: 0 },
   'event.gifted_teacher': { motif: 'book', hue: 45 },
   'event.schoolyard_fight': { motif: 'fist', hue: 20 },
-  'event.met_buddy': { motif: 'people', hue: 190 },
-  'event.devil_sighting': { motif: 'eye', hue: 0 },
-  'event.street_ambush': { motif: 'devilConcept', hue: 0 },
   'event.nightmares': { motif: 'eye', hue: 270 },
   'event.devil_heart': { motif: 'heart', hue: 355 },
   'event.devil_companion': { motif: 'devil', hue: 160 },
@@ -165,12 +165,14 @@ const SPECS: Record<string, ArtSpec> = {
   'event.elder_frailty': { motif: 'elder', hue: 30 },
   'event.medical_breakthrough': { motif: 'cross', hue: 150 },
   'event.parent_dies': { motif: 'candle', hue: 40 },
-  'event.met_partner': { motif: 'hearts', hue: 340 },
-  'event.partner_leaves': { motif: 'heartBroken', hue: 340 },
   'event.found_money': { motif: 'coins', hue: 50 },
   'event.tax_audit': { motif: 'document', hue: 0 },
   'event.workplace_injury': { motif: 'gear', hue: 30 },
   'event.lottery_win': { motif: 'ticket', hue: 50 },
+  'people.died_old': { motif: 'candle', hue: 40 },
+  'life.prison': { motif: 'chains', hue: 210 },
+  'life.released': { motif: 'rise', hue: 200 },
+  'death.murdered': { motif: 'grave', hue: 0 },
   'death.lifespan': { motif: 'hourglass', hue: 40 },
   'death.sanity': { motif: 'eye', hue: 280 },
   'death.combat': { motif: 'devilConcept', hue: 0 },
@@ -198,6 +200,13 @@ export function hasArt(key: string): boolean {
 export function artFor(key: string, ref = '', seed = 0): string {
   const spec: ArtSpec = SPECS[key] ?? (key.startsWith('death.') ? SPECS['death.health'] : { motif: 'document', hue: 0 });
   const concept = ref.split('|')[0];
+  // devils get their own unique design in their lair
+  if (DEVIL_STORIES[concept] && (spec.motif === 'devilConcept' || key === 'contract.signed' || key === 'death.combat')) {
+    const won = key.endsWith('.win');
+    const pose = won ? 'dead' : key === 'contract.signed' ? 'offer' : 'attack';
+    const fx = won ? ['slash'] : key === 'contract.signed' ? ['sparks'] : ['claws'];
+    return `<svg class="art" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${backgroundSvg(DEVIL_STORIES[concept].lair)}${devilSvg(concept, pose)}${fxSvg(fx, hashStr(key + ref + seed))}</svg>`;
+  }
   const isDevil = spec.motif === 'devilConcept';
   const hue = isDevil ? (CONCEPT_HUE[concept] ?? 0) : spec.hue;
   const accent = `hsl(${hue} 80% 58%)`;

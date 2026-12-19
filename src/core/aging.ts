@@ -1,18 +1,17 @@
 import { BALANCE } from './balance';
 import { careerYear, isHunter } from './careers';
 import { generateOffers, yearlyTithe } from './contracts';
-import { generateDevil } from './devils';
+import { pickFreeDevil, rebirths } from './devils';
 import { rollEvents } from './events';
+import { relationshipsYear } from './people';
 import type { Rng } from './rng';
-import { addLog, applyAndLog, applyDeltas, lifeStage, maxEnergy, newId, round1 } from './stats';
+import { addLog, applyAndLog, applyDeltas, lifeStage, maxEnergy, round1 } from './stats';
 import type { Deltas, Devil, GameState, LimbPart } from './types';
 import { LIMB_PARTS } from './types';
 
-/** Natural yearly change for the life stage (pure). */
 export function stageDrift(s: GameState): Deltas {
   const st = lifeStage(s.age);
   const d = st === 'infant' || st === 'child' ? BALANCE.drift.child : st === 'teen' ? BALANCE.drift.teen : st === 'adult' ? BALANCE.drift.adult : BALANCE.drift.elder;
-  // non-humans don't wither like humans
   const healthDrift = s.species === 'human' ? d.health : Math.max(0, d.health);
   return { stats: { health: healthDrift, smarts: d.smarts, strength: d.strength, sanity: d.sanity } };
 }
@@ -32,7 +31,6 @@ function speciesYear(s: GameState): GameState {
     n = applyAndLog(n, 'species.starving', { stats: { health: -cfg.starveDamage, sanity: -5 } });
     if (n.stats.health <= 0) n = { ...n, flags: { ...n.flags, bloodStarved: true } };
   }
-  // hybrids regrow limbs lost in fights (never parts paid to a devil)
   if (n.species === 'hybrid' && n.blood >= BALANCE.hybrid.regrowCost) {
     const regrow = LIMB_PARTS.find((p: LimbPart) => !n.bodyParts[p] && !n.flags[`paid:${p}`]);
     if (regrow) {
@@ -53,32 +51,33 @@ function contractsYear(s: GameState): GameState {
   return n;
 }
 
-function relationshipsYear(s: GameState): GameState {
-  const close = s.relationships.filter((r) => r.alive && r.bond >= 60).length;
-  const n = { ...s, relationships: s.relationships.map((r) => (r.alive ? { ...r, bond: Math.max(0, r.bond - 3) } : r)) };
-  return close ? applyDeltas(n, { stats: { sanity: close * BALANCE.bondSanity } }).state : n;
+function prisonYear(s: GameState): GameState {
+  if (s.prisonUntil === undefined) return s;
+  if (s.age >= s.prisonUntil) return addLog({ ...s, prisonUntil: undefined }, { key: 'life.released' });
+  return applyDeltas(s, { stats: { sanity: -2, strength: 1 } }).state;
 }
 
+/** New offers and hunt targets: only free devils, never one you are contracted to. */
 function refreshEncounters(s: GameState, rng: Rng): GameState {
   let n: GameState = { ...s, offers: [], targets: [] };
-  if (n.age >= BALANCE.contracts.minAge) {
-    const r = generateOffers(rng, n, BALANCE.offersPerYear);
-    n = { ...r.state, offers: r.offers };
-  }
+  if (n.prisonUntil !== undefined) return n;
   if (isHunter(n)) {
     const bias = Math.min(1, n.career.rank / 4 + n.notoriety / 200);
     const targets: Devil[] = [];
     for (let i = 0; i < BALANCE.targetsPerYear; i++) {
-      const [id, n2] = newId(n, 'd');
+      const [d, n2] = pickFreeDevil(n, rng, bias, targets.map((t) => t.id));
       n = n2;
-      targets.push(generateDevil(rng, id, bias));
+      if (d) targets.push(d);
     }
     n = { ...n, targets };
+  }
+  if (n.age >= BALANCE.contracts.minAge) {
+    const r = generateOffers(rng, n, BALANCE.offersPerYear);
+    n = { ...r.state, offers: r.offers };
   }
   return n;
 }
 
-/** One year passes. Pure apart from the RNG passed in. */
 export function ageUp(state: GameState, rng: Rng): GameState {
   if (!state.alive) return state;
   let s: GameState = { ...state, age: state.age + 1, flags: { ...state.flags } };
@@ -86,10 +85,12 @@ export function ageUp(state: GameState, rng: Rng): GameState {
   s = speciesYear(s);
   s = contractsYear(s);
   s = education(s);
+  s = prisonYear(s);
   s = careerYear(s, rng);
-  s = relationshipsYear(s);
-  if (s.stats.health > 0) s = rollEvents(s, rng);
+  s = relationshipsYear(s, rng);
+  s = rebirths(s, rng);
   s = refreshEncounters(s, rng);
+  if (s.stats.health > 0) s = rollEvents(s, rng);
   s = { ...s, energy: maxEnergy(s.age), stats: { ...s.stats, health: round1(s.stats.health) } };
   return s;
 }

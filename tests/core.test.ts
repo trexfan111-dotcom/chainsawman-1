@@ -13,6 +13,7 @@ import { Rng } from '../src/core/rng';
 import { score } from '../src/core/score';
 import { applyDeltas, lifeStage, maxEnergy } from '../src/core/stats';
 import type { ContractOffer, Devil, GameState } from '../src/core/types';
+import { autoplay } from './helpers';
 import { STAT_KEYS } from '../src/core/types';
 
 const adult = (over: Partial<GameState> = {}): GameState => {
@@ -70,16 +71,20 @@ describe('aging', () => {
   it('dispatch is deterministic', () => {
     let a = createCharacter(77), b = createCharacter(77);
     for (let i = 0; i < 30; i++) {
-      a = dispatch(a, { type: 'ageUp' });
-      b = dispatch(b, { type: 'ageUp' });
+      a = autoplay(dispatch(a, { type: 'ageUp' }));
+      b = autoplay(dispatch(b, { type: 'ageUp' }));
     }
     assert.deepEqual(a, b);
   });
   it('a full idle life eventually ends', () => {
     let s = createCharacter(2024);
-    for (let i = 0; i < 200 && s.alive; i++) s = dispatch(s, { type: 'ageUp' });
+    for (let i = 0; i < 200 && s.alive; i++) s = autoplay(dispatch(s, { type: 'ageUp' }));
     assert.equal(s.alive, false);
     assert.ok(s.causeOfDeath);
+  });
+  it('a scene blocks aging until resolved', () => {
+    const s = { ...adult(), scene: { scenario: 'sighting', vars: { devil: 'fear.mirror' }, stage: 'main', phase: 'choice' as const, step: 0 }, devils: { 'fear.mirror': { status: 'free' as const, fear: 50 } } };
+    assert.equal(dispatch(s, { type: 'ageUp' }), s);
   });
   it('hybrids lose blood yearly and starve', () => {
     const s = ageUp(adult({ species: 'hybrid', blood: 5 }), new Rng(3));
@@ -202,7 +207,7 @@ describe('events, death, score', () => {
   it('every event key is unique and namespaced', () => {
     const keys = EVENTS.map((e) => e.key);
     assert.equal(new Set(keys).size, keys.length);
-    for (const k of keys) assert.ok(k.startsWith('event.'));
+    for (const k of keys) assert.ok(k.startsWith('event.') || k.startsWith('scene.'));
   });
   it('devil heart fusion turns a human into a hybrid', () => {
     const e = EVENTS.find((x) => x.key === 'event.devil_heart')!;

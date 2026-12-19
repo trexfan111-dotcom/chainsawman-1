@@ -58,17 +58,6 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     cost: A.therapy.cost,
     run: (s, rng) => applyAndLog(s, 'action.therapy', { stats: { sanity: range(rng, A.therapy.sanity) }, money: -A.therapy.cost }),
   },
-  socialize: {
-    id: 'socialize',
-    minAge: 4,
-    energy: 1,
-    available: (s) => (s.relationships.some((r) => r.alive) ? { ok: true } : { ok: false, reason: 'req.relationship' }),
-    run: (s, rng) => {
-      const gain = range(rng, A.socialize.bond);
-      const relationships = s.relationships.map((r) => (r.alive ? { ...r, bond: Math.min(100, r.bond + gain) } : r));
-      return applyAndLog({ ...s, relationships }, 'action.socialize', { stats: { sanity: range(rng, A.socialize.sanity) } });
-    },
-  },
   drinkBlood: {
     id: 'drinkBlood',
     minAge: 0,
@@ -102,13 +91,17 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
   },
 };
 
-export const ACTION_ORDER: ActionId[] = ['study', 'train', 'work', 'rest', 'therapy', 'socialize', 'drinkBlood', 'gamble', 'quitJob'];
+export const ACTION_ORDER: ActionId[] = ['study', 'train', 'work', 'rest', 'therapy', 'drinkBlood', 'gamble', 'quitJob'];
+
+/** What you can still do behind bars. */
+const PRISON_OK: ActionId[] = ['study', 'train', 'rest', 'drinkBlood'];
 
 /** Pure: can the player take this action right now? */
 export function actionAvailability(s: GameState, id: ActionId): Availability {
   const a = ACTIONS[id];
   if (!s.alive) return { ok: false, reason: 'req.alive' };
   if (s.age < a.minAge) return { ok: false, reason: 'req.age' };
+  if (s.prisonUntil !== undefined && s.age < s.prisonUntil && !PRISON_OK.includes(id)) return { ok: false, reason: 'req.prison' };
   if (s.energy < a.energy) return { ok: false, reason: 'req.energy' };
   if (a.cost && s.money < a.cost) return { ok: false, reason: 'req.money' };
   return a.available ? a.available(s) : { ok: true };
