@@ -7,5 +7,6 @@ import { OSAKA } from './osaka';
 import { FUKUOKA, NAHA } from './south';
 import { TOKYO } from './tokyo';
 import { YOKOHAMA } from './yokohama';
+import { WAVE2 } from './wave2';
 
-export const BEASTS: BeastDef[] = [...TOKYO, ...YOKOHAMA, ...NAGOYA, ...KYOTO, ...OSAKA, ...SAPPORO, ...SENDAI, ...FUKUOKA, ...NAHA];
+export const BEASTS: BeastDef[] = [...TOKYO, ...YOKOHAMA, ...NAGOYA, ...KYOTO, ...OSAKA, ...SAPPORO, ...SENDAI, ...FUKUOKA, ...NAHA, ...WAVE2];
