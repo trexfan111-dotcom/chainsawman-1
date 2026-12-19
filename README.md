@@ -106,3 +106,9 @@ The RNG state is stored in the game state, so a whole life replays the same way 
 - **Travel tab**: live in any city, explore it (landmarks, food, local specialities, devil rumours), and meet that city's own devils. Each city has its own three-chapter storyline and its own everyday scenes.
 - **More story**: contract-life scenes built around the devil you carry, a rival contractor, calamity season, the Bureau academy.
 - **A deadlier world**: fights hit harder, aging is harsher, and accidents, illness and violence can kill. Devils are rarer, so story encounters carry them instead.
+
+### v7, continued
+- **Life-stage storylines**: The Secret Base (childhood), The Academy (teens), The Wedding, Parenthood (a child who grows up over five chapters), Division Four (a Bureau career), The Family Business (yakuza), The Long Evening (old age). Players who come back as a fiend or a hybrid get their own storylines too.
+- **Journal tab**: every ongoing storyline (chapter, when the next one is due, who and which devil it involves) and every finished one.
+- **Children**: a new family role. Family members can never be dated.
+- 20 more everyday scenes. Fixes: a rank-overflow crash, and stranger names clashing with other people's.
