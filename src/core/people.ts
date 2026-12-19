@@ -85,12 +85,13 @@ export function romanceOffset(s: GameState, rng: Rng): number {
   return rng.int(Math.min(lo, 6), Math.max(lo, 6));
 }
 
+const family = (r: Relationship) => r.role === 'parent' || r.role === 'child';
 export function canDate(s: GameState, r: Relationship) {
-  return s.age >= 16 && npcAge(s, r) >= 16;
+  return !family(r) && s.age >= 16 && npcAge(s, r) >= 16;
 }
 /** Intimacy is adults-only, for both people. */
 export function canBeIntimate(s: GameState, r: Relationship) {
-  return s.age >= 18 && npcAge(s, r) >= 18;
+  return !family(r) && s.age >= 18 && npcAge(s, r) >= 18;
 }
 
 export function setBond(s: GameState, id: string, bond: number): GameState {
@@ -109,7 +110,7 @@ export function relationshipsYear(s: GameState, rng: Rng): GameState {
       if (!r.alive) return r;
       if (r.bond >= 60) close++;
       // family and spouses drift slowly; everyone else needs attention
-      const decay = r.role === 'parent' || r.role === 'spouse' ? 1 : r.role === 'devil_companion' ? 1.5 : 2.5;
+      const decay = r.role === 'parent' || r.role === 'child' || r.role === 'spouse' ? 1 : r.role === 'devil_companion' ? 1.5 : 2.5;
       const bond = r.bond > 0 ? Math.max(0, r.bond - decay) : Math.min(0, r.bond + 1);
       // a rival whose hatred fades becomes merely an acquaintance
       const role: RelationRole = r.role === 'rival' && bond > -15 ? 'friend' : r.role;

@@ -72,7 +72,7 @@ export interface Career {
   years: number;
 }
 
-export type RelationRole = 'parent' | 'friend' | 'partner' | 'spouse' | 'ex' | 'rival' | 'devil_companion';
+export type RelationRole = 'parent' | 'child' | 'friend' | 'partner' | 'spouse' | 'ex' | 'rival' | 'devil_companion';
 
 /** Personality. Also used for devil temperaments, so traits can resonate. */
 export type MentalTrait =

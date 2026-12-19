@@ -4,7 +4,7 @@ import { arcDefs, storyYear, vignetteDefs } from '../src/core/arcs';
 import { createCharacter } from '../src/core/character';
 import { CONCEPTS, pickFreeDevil, rebirths } from '../src/core/devils';
 import { dispatch } from '../src/core/engine';
-import { makeNpc } from '../src/core/people';
+import { canBeIntimate, canDate, makeNpc, npcAge } from '../src/core/people';
 import { Rng } from '../src/core/rng';
 import { sceneView, startScene } from '../src/core/scenes';
 import { scenarioIds } from '../src/core/story';
@@ -226,5 +226,21 @@ describe('cities', () => {
     let s: GameState = { ...withKit('fear.grave'), stats: { ...base.stats, health: 0 }, flags: { diedInCombat: true } };
     s = dispatch({ ...s, scene: null }, { type: 'action', id: 'rest' });
     assert.ok(s.alive && s.stats.health > 0);
+  });
+});
+
+describe('family', () => {
+  it('parenthood creates a child who ages with you, and family can never be dated', () => {
+    let s = adult({ age: 30 });
+    s = makeNpc(s, new Rng(1), { role: 'spouse', bond: 80 })[1];
+    s = { ...s, arcs: [{ id: 'arc.parent', chapter: 1, nextAge: 99, vars: {} }] };
+    s = play(startScene(s, { scenario: 'arc.parent.1', vars: { arc: 'arc.parent' } }), 0);
+    const kid = s.relationships.find((r) => r.role === 'child')!;
+    assert.ok(kid);
+    assert.equal(npcAge(s, kid), 0);
+    assert.equal(npcAge({ ...s, age: 50 }, kid), 20);
+    assert.equal(canDate({ ...s, age: 60 }, kid), false);
+    assert.equal(canBeIntimate({ ...s, age: 60 }, kid), false);
+    for (const p of s.relationships.filter((r) => r.role === 'parent')) assert.equal(canDate(s, p), false);
   });
 });

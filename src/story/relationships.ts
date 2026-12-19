@@ -315,7 +315,7 @@ const interact: Scenario = {
             const r = n(c);
             bondNpc(c, -c.rng.int(15, 25));
             const after = n(c);
-            if (after.bond <= -30 && after.role !== 'parent') patchNpc(c, { role: 'rival' });
+            if (after.bond <= -30 && after.role !== 'parent' && after.role !== 'child') patchNpc(c, { role: 'rival' });
             gain(c, { stats: { sanity: -3 } });
             return { title: 'A fight', text: `It starts small and ends with both of you shouting. ${r.given} says something unforgivable. So do you.`, art: scene(c, 'apartment', 'angry', 'angry') };
           },
@@ -333,7 +333,7 @@ const interact: Scenario = {
         {
           label: 'Beat them up',
           hint: (c) => hintFor('strength', n(c).trait === 'violent' ? 55 : 40)(c),
-          show: (c) => c.s.age >= 13 && n(c).role !== 'parent',
+          show: (c) => c.s.age >= 13 && n(c).role !== 'parent' && n(c).role !== 'child',
           run: (c) => {
             const r = n(c);
             if (check(c, 'strength', r.trait === 'violent' ? 55 : 40)) {

@@ -16,6 +16,7 @@ import {
 } from '../core';
 import { t } from '../content/strings';
 import { CONCEPTS } from '../core/devils';
+import { getArc } from '../core/arcs';
 import { canExplore, canTravel, CITIES, CITY_IDS, cityOf, travelCost } from '../core/cities';
 import { homeOf, kitOf, passiveSummary, TIER_NAME } from '../core/bestiary';
 import { DEVIL_STORIES, MARKS } from '../story';
@@ -29,8 +30,8 @@ function kitLine(key: string): string {
 }
 const tierTag = (key: string) => { const k = kitOf(key); return k ? `${TIER_NAME[k.tier]} · ` : ''; };
 
-export type Tab = 'actions' | 'devils' | 'travel' | 'career' | 'people' | 'codex';
-export const TABS: Tab[] = ['actions', 'devils', 'travel', 'career', 'people', 'codex'];
+export type Tab = 'actions' | 'devils' | 'travel' | 'career' | 'people' | 'journal' | 'codex';
+export const TABS: Tab[] = ['actions', 'devils', 'travel', 'career', 'people', 'journal', 'codex'];
 
 export interface MenuItem {
   label: string;
@@ -84,7 +85,7 @@ const isCanonKey = (k: string) => !!CONCEPTS.find((c) => c.key === k)?.canon;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const ROLE_LABEL: Record<string, string> = {
-  parent: 'Parent', friend: 'Friend', partner: 'Partner', spouse: 'Spouse', ex: 'Ex', rival: 'Rival', devil_companion: 'Devil companion',
+  parent: 'Parent', child: 'Child', friend: 'Friend', partner: 'Partner', spouse: 'Spouse', ex: 'Ex', rival: 'Rival', devil_companion: 'Devil companion',
 };
 
 export function menuItems(s: GameState, tab: Tab): MenuItem[] {
@@ -167,6 +168,28 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
       }
       return items;
     }
+    case 'journal': {
+      const named = (id: string) => getArc(id)?.title ?? id;
+      const who = (a: { vars: Record<string, string | number> }) => {
+        const r = a.vars.npc ? s.relationships.find((x) => x.id === a.vars.npc) : undefined;
+        const d = a.vars.devil ? t(String(a.vars.devil)) : '';
+        return [r ? `with ${r.family ? `${r.family} ${r.given}` : r.given}${r.alive ? '' : ' (dead)'}` : '', d ? `involves ${d}` : ''].filter(Boolean).join(' · ');
+      };
+      const active = s.arcs.filter((a) => !a.done);
+      const done = s.arcs.filter((a) => a.done);
+      const items: MenuItem[] = [head(`Ongoing storylines (${active.length})`)];
+      for (const a of active) {
+        const def = getArc(a.id);
+        const total = def?.chapters.length ?? 0;
+        const wait = Math.max(0, a.nextAge - s.age);
+        items.push({ label: named(a.id), sub: `Chapter ${Math.min(a.chapter, total)} of ${total} · ${wait === 0 ? 'next chapter soon' : `next chapter in about ${wait} year${wait === 1 ? '' : 's'}`}`, detail: who(a) || undefined, disabled: true, badge: def?.priority ? 'LEGENDARY' : undefined, thumb: a.vars.devil ? { kind: 'devil', key: String(a.vars.devil) } : undefined });
+      }
+      if (!active.length) items.push({ label: 'Nothing ongoing.', sub: 'Storylines start on their own as the years pass.', disabled: true });
+      items.push(head(`Finished storylines (${done.length})`));
+      for (const a of [...done].reverse()) items.push({ label: named(a.id), sub: who(a) || 'Finished', disabled: true, badge: getArc(a.id)?.priority ? 'LEGENDARY' : undefined, thumb: a.vars.devil ? { kind: 'devil', key: String(a.vars.devil) } : undefined });
+      if (!done.length) items.push({ label: '—', disabled: true });
+      return items;
+    }
     case 'career': {
       const items: MenuItem[] = [];
       for (const def of Object.values(TRACKS)) {
@@ -215,7 +238,7 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
       const alive = s.relationships.filter((r) => r.alive);
       const dead = s.relationships.filter((r) => !r.alive);
       const items: MenuItem[] = [head('People in your life')];
-      const order = ['spouse', 'partner', 'parent', 'friend', 'devil_companion', 'ex', 'rival'];
+      const order = ['spouse', 'partner', 'child', 'parent', 'friend', 'devil_companion', 'ex', 'rival'];
       alive.sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
       for (const r of alive) {
         const nm = r.family ? `${r.family} ${r.given}` : r.given;
@@ -228,7 +251,7 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
           sub: `${ROLE_LABEL[r.role]}${r.role === 'devil_companion' ? '' : ` · age ${npcAge(s, r)}`} · ${mental.join(', ')}${phys.length ? ` · ${phys.join(', ')}` : ''}${reason ? ' · ' + reason : ''}`,
           detail: r.forgotten
             ? 'You have no memory of this person. A contract took them from you.'
-            : `${MENTAL_DESC[r.trait] ?? TRAIT_DESC[r.trait] ?? r.trait} ${r.role === 'parent' ? 'Family since birth.' : `Known ${years} year${years === 1 ? '' : 's'}.`}${r.intimate ? ' Intimate.' : ''}${r.obedient ? ' Obeys you without question.' : ''}`,
+            : `${MENTAL_DESC[r.trait] ?? TRAIT_DESC[r.trait] ?? r.trait} ${r.role === 'parent' ? 'Family since birth.' : r.role === 'child' ? 'Your child.' : `Known ${years} year${years === 1 ? '' : 's'}.`}${r.intimate ? ' Intimate.' : ''}${r.obedient ? ' Obeys you without question.' : ''}`,
           disabled: !!reason,
           command: { type: 'interact', id: r.id },
           thumb: { kind: 'person', id: r.id },

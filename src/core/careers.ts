@@ -75,7 +75,7 @@ export function isHunter(state: GameState): boolean {
 
 export function salary(state: GameState): number {
   const t = trackDef(state);
-  return t ? t.ranks[state.career.rank].salary : 0;
+  return t ? t.ranks[Math.min(state.career.rank, t.ranks.length - 1)].salary : 0;
 }
 
 function meets(state: GameState, req: Partial<Record<StatKey, number>>): boolean {
