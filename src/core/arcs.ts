@@ -20,6 +20,8 @@ export interface ArcDef {
   chapters: string[];
   /** Years between chapters. */
   gap: [number, number];
+  /** Canon storylines: rolled first, on their own chance, outside the normal arc limit. */
+  priority?: boolean;
 }
 
 export interface VignetteDef {
@@ -38,7 +40,7 @@ export const arcDefs = () => Object.values(ARCS);
 export const getArc = (id: string) => ARCS[id];
 export const vignetteDefs = () => VIGNETTES;
 
-export const ARC_TUNING = { maxActive: 2, startChance: 0.35, vignetteChance: 0.8 };
+export const ARC_TUNING = { maxActive: 3, startChance: 0.6, vignetteChance: 1, secondVignette: 0.45, canonChance: 0.32, maxCanon: 1 };
 
 /** Yearly: advance active arcs, maybe start a new one, maybe play a vignette. */
 export function storyYear(state: GameState, rng: Rng): GameState {
@@ -56,28 +58,34 @@ export function storyYear(state: GameState, rng: Rng): GameState {
     s = startScene(s, { scenario: def.chapters[a.chapter], vars: { ...a.vars, arc: a.id } });
     s = patchArc(s, a.id, { chapter: a.chapter + 1, nextAge: s.age + rng.int(def.gap[0], def.gap[1]) });
   }
-  // start a new arc
-  const active = s.arcs.filter((a) => !a.done).length;
-  if (active < ARC_TUNING.maxActive && rng.chance(ARC_TUNING.startChance)) {
-    const pool = arcDefs().filter((d) => s.age >= d.minAge && s.age <= d.maxAge && !s.arcs.some((a) => a.id === d.id) && (!d.when || d.when(s)));
-    const def = rng.weighted(pool, (d) => d.weight);
-    if (def) {
-      const started = def.start(s, rng);
-      if (started) {
-        const [s2, vars] = started;
-        const arc: ArcState = { id: def.id, chapter: 1, nextAge: s2.age + rng.int(def.gap[0], def.gap[1]), vars };
-        s = startScene({ ...s2, arcs: [...s2.arcs, arc] }, { scenario: def.chapters[0], vars: { ...vars, arc: def.id } });
-      }
-    }
-  }
-  // an everyday vignette
-  if (s.age >= 5 && rng.chance(ARC_TUNING.vignetteChance)) {
+  // canon storylines come first
+  const isPri = (id: string) => !!ARCS[id]?.priority;
+  const activeCanon = s.arcs.filter((a) => !a.done && isPri(a.id)).length;
+  if (activeCanon < ARC_TUNING.maxCanon && s.age >= 15 && rng.chance(ARC_TUNING.canonChance)) s = startArc(s, rng, true);
+  // then everyday arcs
+  const active = s.arcs.filter((a) => !a.done && !isPri(a.id)).length;
+  if (active < ARC_TUNING.maxActive && rng.chance(ARC_TUNING.startChance)) s = startArc(s, rng, false);
+  // everyday vignettes
+  for (let i = 0; i < 2; i++) {
+    if (s.age < 5 || !rng.chance(i === 0 ? ARC_TUNING.vignetteChance : ARC_TUNING.secondVignette)) continue;
     const recent = (id: string) => (s.counters[`vig:${id}`] ?? -99) > s.age - 6;
     const pool = VIGNETTES.filter((v) => s.age >= v.minAge && s.age <= v.maxAge && !recent(v.id) && (!v.when || v.when(s)));
     const v = rng.weighted(pool, (x) => x.weight);
     if (v) s = startScene({ ...s, counters: { ...s.counters, [`vig:${v.id}`]: s.age } }, { scenario: v.id, vars: {} });
   }
   return s;
+}
+
+function startArc(state: GameState, rng: Rng, priority: boolean): GameState {
+  const s = state;
+  const pool = arcDefs().filter((d) => !!d.priority === priority && s.age >= d.minAge && s.age <= d.maxAge && !s.arcs.some((a) => a.id === d.id) && (!d.when || d.when(s)));
+  const def = rng.weighted(pool, (d) => d.weight);
+  if (!def) return s;
+  const started = def.start(s, rng);
+  if (!started) return s;
+  const [s2, vars] = started;
+  const arc: ArcState = { id: def.id, chapter: 1, nextAge: s2.age + rng.int(def.gap[0], def.gap[1]), vars };
+  return startScene({ ...s2, arcs: [...s2.arcs, arc] }, { scenario: def.chapters[0], vars: { ...vars, arc: def.id } });
 }
 
 export function patchArc(s: GameState, id: string, patch: Partial<ArcState>): GameState {

@@ -2,6 +2,7 @@
  * Sixteen hand-designed devils, one per roster concept. Each draws on the 320×180 scene
  * canvas, centred near x=160 with feet on y≈172. Poses are applied by `devilSvg`.
  */
+import { NEW_CANON } from '../story/devils/canonAll';
 import type { Pose } from '../core/types';
 import { MINOR_DEVILS } from '../story/devils/roster2';
 import { minorDevilSvg } from './minorArt';
@@ -32,7 +33,8 @@ export const DEVIL_HUE: Record<string, number> = {
 };
 
 /** Canon devils are never drawn: a static-filled censor block stands in their place. */
-export const CENSORED = new Set(['fear.control', 'fear.war', 'fear.chainsaw', 'fear.gun', 'fear.darkness', 'fear.death', 'fear.famine', 'fear.future', 'fear.fox', 'fear.ghost', 'fear.angel', 'fear.curse']);
+export const CENSORED = new Set(['fear.control', 'fear.war', 'fear.chainsaw', 'fear.gun', 'fear.darkness', 'fear.death', 'fear.famine', 'fear.future', 'fear.fox', 'fear.ghost', 'fear.angel', 'fear.curse', ...NEW_CANON.map((c) => c.key)]);
+for (const c of NEW_CANON) DEVIL_HUE[c.key] = c.hue;
 
 function censored(key: string, pose: Pose): string {
   const hue = DEVIL_HUE[key] ?? 0;

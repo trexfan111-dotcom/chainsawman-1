@@ -1,4 +1,6 @@
 import { BALANCE } from './balance';
+import { NEW_CANON } from '../story/devils/canonAll';
+import { kitOf, PASSIVE, tierPower } from './bestiary';
 import { isCanon, pickFreeDevil, setDevil } from './devils';
 import type { Rng } from './rng';
 import { addLog, applyDeltas, round1 } from './stats';
@@ -12,6 +14,7 @@ const C = BALANCE.contracts;
 export const PREFERRED_PRICE: Record<string, Payment['kind']> = {
   'fear.fox': 'bodyPart', 'fear.ghost': 'bodyPart', 'fear.future': 'bodyPart', 'fear.curse': 'lifespan', 'fear.angel': 'lifespan',
   'fear.control': 'memories', 'fear.war': 'sanity', 'fear.famine': 'bloodTithe', 'fear.gun': 'lifespan', 'fear.chainsaw': 'bodyPart',
+  ...Object.fromEntries(NEW_CANON.map((c) => [c.key, c.price])),
   'fear.darkness': 'sanity', 'fear.death': 'lifespan', 'fear.drowning': 'lifespan', 'fear.needles': 'bloodTithe', 'fear.mirror': 'memories',
 };
 
@@ -60,12 +63,15 @@ export function harsher(p: Payment): Payment {
 
 /** How heavily a contract weighs on your life: canon and high-fear devils weigh most. */
 export function markSeverity(key: string, fear: number): 1 | 2 | 3 {
+  const k = kitOf(key);
+  if (k) return k.tier >= 4 ? 3 : k.tier >= 2 ? 2 : 1;
   if (isCanon(key) || fear >= 75) return 3;
   return fear >= 40 ? 2 : 1;
 }
 
-export function contractPower(fear: number): number {
-  return Math.round(C.powerBase + fear * C.powerPerFear);
+export function contractPower(fear: number, key = ''): number {
+  const k = kitOf(key);
+  return k ? tierPower(k.tier, fear) : Math.round(C.powerBase + fear * C.powerPerFear);
 }
 
 export function generateOffers(rng: Rng, state: GameState, count: number): { state: GameState; offers: ContractOffer[] } {
@@ -78,7 +84,7 @@ export function generateOffers(rng: Rng, state: GameState, count: number): { sta
     s = s2;
     if (!devil) break;
     seen.push(devil.id);
-    offers.push({ devil, power: contractPower(devil.fear), payment: rollPayment(rng, devil.fear, s, s.devils[devil.id]?.offended, devil.id) });
+    offers.push({ devil, power: contractPower(devil.fear, devil.id), payment: rollPayment(rng, devil.fear, s, s.devils[devil.id]?.offended, devil.id) });
   }
   return { state: s, offers };
 }
@@ -133,6 +139,8 @@ export function signOffer(state: GameState, offer: ContractOffer): GameState {
     signedAge: state.age,
   };
   let s = payImmediate(state, offer.payment);
+  const kit = kitOf(offer.devil.id);
+  if (kit?.passive[2] === 'gift') s = applyDeltas(s, { stats: { [kit.passive[3] ?? 'strength']: PASSIVE.gift(kit.tier) } }).state;
   s = setDevil(s, offer.devil.id, { status: 'contracted' });
   // the contract leaves a mark that lingers for as long as it lasts
   const forgotIdx = offer.payment.kind === 'memories' && s.flags.lastForgot ? s.counters.forgotIdx : undefined;

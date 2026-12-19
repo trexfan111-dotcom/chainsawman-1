@@ -5,6 +5,7 @@
  *
  * Only interface labels (stat names, buttons) are filled in so the game is usable.
  */
+import { NEW_CANON } from '../story/devils/canonAll';
 import { MINOR_DEVILS } from '../story/devils/roster2';
 
 export const STRINGS: Record<string, string> = {
@@ -136,6 +137,7 @@ export const STRINGS: Record<string, string> = {
 };
 
 for (const d of MINOR_DEVILS) STRINGS[d.key] = d.name;
+for (const c of NEW_CANON) STRINGS[c.key] = c.name;
 
 export function t(key: string): string {
   return STRINGS[key] ?? key;

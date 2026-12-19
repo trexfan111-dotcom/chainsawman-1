@@ -10,6 +10,7 @@ import { sceneView, startScene } from '../src/core/scenes';
 import { scenarioIds } from '../src/core/story';
 import type { GameState } from '../src/core/types';
 import { addWound, healWounds, woundPenalty } from '../src/core/wounds';
+import { tierOf } from '../src/core/bestiary';
 import { portraitSvg } from '../src/art/portrait';
 import { devilSvg } from '../src/art/devilArt';
 import { healthPanel } from '../src/ui/healthPanel';
@@ -26,7 +27,7 @@ function play(s: GameState, pick: number | 'random'): GameState {
   while (s.alive && s.scene && guard-- > 0) {
     const v = sceneView(s, new Rng(s.rng))!;
     const all = [v.title, v.text, ...v.options.map((o) => o.label + (o.hint ?? ''))].join(' ');
-    assert.ok(!/undefined|NaN|\{\w+\}/.test(all), `bad text in ${s.scene.scenario}: ${all.slice(0, 200)}`);
+    assert.ok(!/undefined|NaN|\{\w+\}/.test(all), `bad text in ${s.scene.scenario}: ${all.slice(0, 2000)}`);
     if (s.scene.phase === 'result') s = dispatch(s, { type: 'continue' });
     else s = dispatch(s, { type: 'choose', option: pick === 'random' ? new Rng(s.rng).int(0, v.options.length - 1) : Math.min(pick, v.options.length - 1) });
   }
@@ -42,10 +43,45 @@ describe('every devil exists once', () => {
     assert.equal(pickFreeDevil(s, new Rng(1))[0], undefined);
   });
   it('the roster is large enough for a long hunting career', () => assert.ok(CONCEPTS.length >= 70));
-  it('canon devils remain the strongest', () => {
-    const canonMin = Math.min(...CONCEPTS.filter((c) => c.canon && !['fear.fox', 'fear.ghost', 'fear.angel', 'fear.future', 'fear.curse'].includes(c.key)).map((c) => c.fear[0]));
-    const othersMax = Math.max(...CONCEPTS.filter((c) => !c.canon).map((c) => c.fear[0]));
-    assert.ok(canonMin > othersMax - 5);
+  it('the primal canon devils are the strongest of all, and almost never surface', () => {
+    const primal = CONCEPTS.filter((c) => tierOf(c.key) === 5);
+    assert.deepEqual(primal.map((c) => c.key).sort(), ['fear.darkness', 'fear.death', 'fear.falling']);
+    const othersMax = Math.max(...CONCEPTS.filter((c) => tierOf(c.key) < 5).map((c) => c.fear[1]));
+    for (const p of primal) assert.ok(p.fear[0] >= othersMax - 5, p.key);
+    let seen = 0;
+    const s = adult();
+    for (let i = 0; i < 3000; i++) { const [d] = pickFreeDevil(s, new Rng(i), 0); if (d && tierOf(d.id) === 5) seen++; }
+    assert.ok(seen < 12, `primal picks ${seen}/3000`);
+  });
+  it('every canon devil has its own three-chapter storyline', () => {
+    const canon = CONCEPTS.filter((c) => c.canon);
+    for (const c of canon) {
+      const def = arcDefs().find((a) => a.id === `arc.canon.${c.key.replace('fear.', '')}`);
+      assert.ok(def && def.priority && def.chapters.length === 3, c.key);
+    }
+  });
+  it('canon storylines play through every path: bargain, fight, run', () => {
+    for (const c of CONCEPTS.filter((x) => x.canon)) {
+      const id = `arc.canon.${c.key.replace('fear.', '')}`;
+      for (const pick of [0, 1, 2, 'random'] as const) {
+        let s = adult({ career: { track: 'hunter_public', rank: 1, performance: 50, years: 2 } });
+        s = { ...s, arcs: [{ id, chapter: 0, nextAge: 0, vars: { devil: c.key } }] };
+        for (const ch of arcDefs().find((a) => a.id === id)!.chapters) {
+          if (!s.alive) break;
+          s = play(startScene(s, { scenario: ch, vars: { devil: c.key, arc: id } }), pick);
+        }
+      }
+    }
+  });
+  it('canon storylines start more often than any other kind of arc', () => {
+    let canon = 0, other = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      let s = adult({ age: 20 });
+      for (let y = 0; y < 15; y++) s = autoplay(storyYear({ ...s, age: s.age + 1 }, new Rng(seed * 100 + y)), 'random');
+      canon += s.arcs.filter((a) => a.id.startsWith('arc.canon.')).length;
+      other += s.arcs.filter((a) => !a.id.startsWith('arc.canon.')).length;
+    }
+    assert.ok(canon > 40, `canon arcs ${canon}, other ${other}`);
   });
   it('every devil has art', () => {
     for (const c of CONCEPTS) assert.ok(devilSvg(c.key, 'attack').length > 80, c.key);

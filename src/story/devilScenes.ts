@@ -4,6 +4,7 @@
  */
 import { BALANCE } from '../core/balance';
 import { combatPower, fightDetailed } from '../core/combat';
+import { enemyScale, passivePower } from '../core/bestiary';
 import { canSign, cheaper, contractPower, harsher, rollPayment, signOffer } from '../core/contracts';
 import { devilFrom, isCanon, setDevil } from '../core/devils';
 import { isEnemy } from '../core/people';
@@ -19,6 +20,8 @@ import { STREET_DEVILS } from './devils/street';
 import { CANON_A } from './devils/canonA';
 import { CANON_B } from './devils/canonB';
 import { CANON_C } from './devils/canonC';
+import { NEW_CANON } from './devils/canonAll';
+import { canonStory } from './devils/canonSpec';
 import { MINOR_STORIES } from './devils/minor';
 import type { DevilStory, HuntOpt } from './devils/types';
 import { MARKS } from './marks';
@@ -26,7 +29,7 @@ import { powerOptions } from './marksEngine';
 import { moodFor, playerMental, resonance } from '../core/traits';
 
 export const DEVIL_STORIES: Record<string, DevilStory> = Object.fromEntries(
-  [...STREET_DEVILS, ...CITY_DEVILS, ...NIGHT_DEVILS, ...CALAMITY_DEVILS, ...CANON_A, ...CANON_B, ...CANON_C, ...MINOR_STORIES].map((d) => [d.key, d]),
+  [...STREET_DEVILS, ...CITY_DEVILS, ...NIGHT_DEVILS, ...CALAMITY_DEVILS, ...CANON_A, ...CANON_B, ...CANON_C, ...NEW_CANON.map(canonStory), ...MINOR_STORIES].map((d) => [d.key, d]),
 );
 
 const story = (c: Ctx) => DEVIL_STORIES[String(c.vars.devil)];
@@ -74,11 +77,11 @@ export function paymentPhrase(p: Payment): string {
 /** The offer on the table: the one from the Devils tab, or a fresh one (pure, seeded). */
 function currentOffer(c: Ctx): ContractOffer {
   const d = devilOf(c);
-  if (c.vars.pay) return { devil: d, power: contractPower(d.fear), payment: JSON.parse(String(c.vars.pay)) as Payment };
+  if (c.vars.pay) return { devil: d, power: contractPower(d.fear, d.id), payment: JSON.parse(String(c.vars.pay)) as Payment };
   const listed = c.s.offers.find((o) => o.devil.id === d.id);
   let payment = listed?.payment ?? rollPayment(new Rng(hashStr(`${d.id}|${c.s.age}|${c.s.seed}`)), d.fear, c.s, c.s.devils[d.id]?.offended, d.id);
   if (c.vars.discount) payment = cheaper(payment);
-  return { devil: d, power: contractPower(d.fear), payment };
+  return { devil: d, power: contractPower(d.fear, d.id), payment };
 }
 
 const fill = (c: Ctx, s: string) => s.replace('{price}', paymentPhrase(currentOffer(c).payment)).replace('{you}', c.s.given);
@@ -234,6 +237,7 @@ const STAGE_TITLES = ['Tracking', 'Confrontation', 'The killing blow'];
 
 /** How you came to be face to face with this devil, written into the contract scene. */
 const CONTEXT: Record<string, (c: Ctx) => string> = {
+  storyline: (c) => `You came looking for ${name(c)}, after everything. Now it is in front of you, and it is willing to talk.\n\n`,
   whisper: (c) => `${Name(c)} finds you when you are alone. It has been watching you for a long time.\n\n`,
   sighting: () => 'You walked up to it on your own, and it noticed.\n\n',
   ambush: () => 'It has you pinned. You begged, and it stopped to listen.\n\n',
@@ -315,7 +319,7 @@ function winPreview(c: Ctx, stat: StatKey, mod: number): number {
   const advIfBad = advOf(c) - 1;
   const d = devilOf(c);
   const w = (adv: number) => {
-    const diff = combatPowerSafe(c) + adv * BALANCE.combat.sceneAdvantage - d.power;
+    const diff = combatPowerSafe(c) + passivePower(c.s, 'hunt') + adv * BALANCE.combat.sceneAdvantage - d.power * enemyScale(c.s);
     return 1 / (1 + Math.exp(-diff / BALANCE.combat.logisticScale));
   };
   return p * w(advIfOk) + (1 - p) * w(advIfBad);

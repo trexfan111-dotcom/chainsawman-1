@@ -6,6 +6,8 @@
  */
 import type { MentalTrait } from '../core/types';
 import { MINOR_MARKS } from './devils/minor';
+import { NEW_CANON } from './devils/canonAll';
+import { canonMark } from './devils/canonSpec';
 
 export interface MarkStory {
   temper: MentalTrait;
@@ -18,6 +20,7 @@ export interface MarkStory {
 
 export const MARKS: Record<string, MarkStory> = {
   ...MINOR_MARKS,
+  ...Object.fromEntries(NEW_CANON.map((c) => [c.key, canonMark(c)])),
   // ---------------- original devils ----------------
   'fear.vending': {
     temper: 'cunning', name: 'The Coin Debt',

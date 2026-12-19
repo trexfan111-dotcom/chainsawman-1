@@ -1,8 +1,11 @@
 import { BALANCE } from './balance';
+import { tierOf } from './bestiary';
 import type { Rng } from './rng';
 import { clamp } from './stats';
 import type { Devil, DevilRecord, GameState } from './types';
 import { MINOR_DEVILS } from '../story/devils/roster2';
+import { NEW_CANON } from '../story/devils/canonAll';
+import '../content/bestiary/kits';
 
 /**
  * The roster: every devil is a unique individual born from one fear. Its record in
@@ -51,6 +54,7 @@ export const CONCEPTS: readonly Concept[] = [
   { key: 'fear.darkness', fear: [96, 100], weight: 0.5, canon: true },
   { key: 'fear.death', fear: [98, 100], weight: 0.3, canon: true },
   { key: 'fear.control', fear: [95, 100], weight: 0.5, canon: true },
+  ...NEW_CANON.map((c) => ({ key: c.key, fear: c.fear, weight: c.weight, canon: true })),
 ];
 
 export const isCanon = (key: string) => !!conceptOfRaw(key)?.canon;
@@ -92,7 +96,8 @@ export const isFree = (state: GameState, key: string) => (state.devils[key]?.sta
 export function pickFreeDevil(state: GameState, rng: Rng, bias = 0, exclude: string[] = []): [Devil | undefined, GameState] {
   const pool = CONCEPTS.filter((c) => isFree(state, c.key) && !exclude.includes(c.key));
   // Canon devils are rare, but when one surfaces it takes priority over everything else.
-  const canonPool = pool.filter((c) => c.canon);
+  // Primal devils (tier 5) almost never surface on their own.
+  const canonPool = pool.filter((c) => c.canon && (tierOf(c.key) < 5 || rng.chance(BALANCE.canon.primalChance)));
   const canonChance = BALANCE.canon.chance + bias * BALANCE.canon.biasBonus;
   const fromCanon = canonPool.length > 0 && rng.chance(canonChance);
   const c = rng.weighted(fromCanon ? canonPool : pool.filter((x) => !x.canon), (x) => x.weight * (1 + bias * (x.fear[0] / 25)));

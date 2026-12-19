@@ -64,8 +64,14 @@ export const EVENTS: readonly EventDef[] = [
   },
 
   // ---------- devils (interactive) ----------
-  { key: 'scene.sighting', minAge: 6, maxAge: 120, weight: 7, when: free, scene: devilScene('sighting', 0) },
-  { key: 'scene.ambush', minAge: 12, maxAge: 120, weight: (s) => (isHunter(s) ? 3 : 4), when: free, scene: devilScene('ambush', 0) },
+  { key: 'scene.sighting', minAge: 6, maxAge: 120, weight: 3, when: free, scene: devilScene('sighting', 0) },
+  { key: 'scene.ambush', minAge: 14, maxAge: 120, weight: (s) => (isHunter(s) ? 1.6 : 2), when: free, scene: devilScene('ambush', 0) },
+
+  // ---------- ordinary ways to die ----------
+  { key: 'event.traffic_accident', minAge: 8, maxAge: 120, weight: 1.3, deltas: (s, r) => ({ stats: { health: -r.int(8, s.age < 16 ? 18 : 36), sanity: -r.int(2, 6) } }) },
+  { key: 'event.serious_illness', minAge: 25, maxAge: 120, weight: (s) => 0.6 + s.age / 40, deltas: (_s, r) => ({ stats: { health: -r.int(10, 32) } }) },
+  { key: 'event.street_violence', minAge: 15, maxAge: 90, weight: 1.1, deltas: (_s, r) => ({ stats: { health: -r.int(8, 30), sanity: -r.int(3, 8) } }) },
+  { key: 'event.heart_scare', minAge: 45, maxAge: 120, weight: (s) => s.age / 25, deltas: (_s, r) => ({ stats: { health: -r.int(15, 45) } }) },
   {
     key: 'scene.whisper', minAge: 16, maxAge: 90, weight: 2.5,
     when: (s) => free(s) && s.offers.length > 0,

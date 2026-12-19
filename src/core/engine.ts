@@ -2,6 +2,7 @@ import '../story'; // registers every scenario
 import { runAction } from './actions';
 import { ageUp } from './aging';
 import { BALANCE } from './balance';
+import { readyWard } from './bestiary';
 import { applyJob } from './careers';
 import { canHunt, inPrison } from './combat';
 import { canSign, releaseAll } from './contracts';
@@ -30,6 +31,11 @@ export function resolveDeath(s: GameState, rng: Rng): GameState {
   if (!s.alive) return s;
   const cause = deathCause(s);
   if (!cause) return s;
+  const ward = cause !== 'death.lifespan' && cause !== 'death.sanity' ? readyWard(s) : undefined;
+  if (ward) {
+    const n: GameState = { ...s, stats: { ...s.stats, health: 12 }, counters: { ...s.counters, [`ward:${ward[0]}`]: s.age }, flags: { ...s.flags, diedInCombat: false, diedToContract: false, murdered: false, bloodStarved: false } };
+    return addLog(n, { key: 'kit.deathward', ref: ward[0] });
+  }
   const F = BALANCE.fiend;
   const canRise = s.species === 'human' && !s.flags.revived && s.age >= 12 && cause !== 'death.sanity' && cause !== 'death.lifespan';
   if (canRise && rng.chance(F.reviveChance)) {

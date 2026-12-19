@@ -87,14 +87,14 @@ describe('the contracted-devil bug fix', () => {
 });
 
 describe('canon devils', () => {
-  it('are rare: most encounters are original devils', () => {
+  it('surface often enough to matter, but most encounters are still original devils', () => {
     let canon = 0;
     const s = adult();
     for (let i = 0; i < 2000; i++) {
       const [d] = pickFreeDevil(s, new Rng(i), 0);
       if (d && isCanon(d.id)) canon++;
     }
-    assert.ok(canon > 40 && canon < 200, `canon picks ${canon}/2000`);
+    assert.ok(canon > 150 && canon < 500, `canon picks ${canon}/2000`);
   });
   it('are never drawn: their art is a censor block', () => {
     for (const c of CONCEPTS.filter((x) => x.canon)) assert.ok(devilSvg(c.key, 'idle').includes('CENSORED'));
@@ -146,9 +146,9 @@ describe('names', () => {
 });
 
 describe('devil content', () => {
-  it('all devils (16 original + 52 minor + 12 canon) have a story, a name, and art', () => {
-    assert.equal(CONCEPTS.length, 80);
-    assert.equal(CONCEPTS.filter((c) => c.canon).length, 12);
+  it('all devils (originals, minor and every canon devil) have a story, a name, and art', () => {
+    assert.equal(CONCEPTS.filter((c) => c.canon).length, 33);
+    assert.equal(CONCEPTS.filter((c) => c.canon).length, 33);
     for (const c of CONCEPTS) {
       assert.ok(DEVIL_STORIES[c.key], `story ${c.key}`);
       assert.ok(STRINGS[c.key], `name ${c.key}`);

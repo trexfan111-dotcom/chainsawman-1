@@ -4,6 +4,7 @@ import { moodFor, playerMental } from '../../core/traits';
 import type { ArtSpec, GameState, Gender, Mood, Relationship, RelationRole, Trait } from '../../core/types';
 import type { Rng } from '../../core/rng';
 import { addWound } from '../../core/wounds';
+import { isHunter } from '../../core/careers';
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const npc = (c: Ctx): Relationship | undefined => c.s.relationships.find((r) => r.id === c.vars.npc);
@@ -53,7 +54,10 @@ export function companion(s: GameState, rng: Rng, role: RelationRole, opts: { ag
  * Going in already badly hurt (under 25 health) can still kill you.
  */
 export function arcSurvive(before: GameState, after: GameState, rng: Rng): [GameState, boolean] {
-  if (after.stats.health > 0 || before.stats.health < 25) return [after, false];
+  if (after.stats.health > 0) return [after, false];
+  // Civilians get dragged out if they went in on their feet; hunters chose this life and get no such promise.
+  const hunter = isHunter(before);
+  if (before.stats.health < (hunter ? 40 : 25) || (hunter && rng.chance(0.35))) return [after, false];
   let s: GameState = { ...after, flags: { ...after.flags, diedInCombat: false }, stats: { ...after.stats, health: 5, sanity: Math.max(5, after.stats.sanity - 8) } };
   s = addWound(s, rng, 30, 'a story fight that nearly killed you');
   return [s, true];

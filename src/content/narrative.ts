@@ -64,6 +64,7 @@ export const NARRATIVE: Record<string, Narrative> = {
   'ambush.win': { title: 'You fought back', text: ['Somehow you win. {devil} lies still, and you stand there shaking.', 'You fight {devil} with a pipe and pure terror, and you win.'] },
   'ambush.loss': { title: 'Mauled', text: ['{devil} leaves you broken in the street. Paramedics find you an hour later.', 'You lose the fight. The scars will tell the story.'] },
   'ambush.fled': { title: 'You ran', text: ['You run like you have never run before. {devil} loses interest.', 'You dive into a subway car as the doors close. {devil} is left behind.'] },
+  'kit.deathward': { title: '{devil} would not let you die', text: ['Your heart stops. Then {devil} reaches in and starts it again, because it is not finished with you. It will need years to do that again.', 'You should be dead. {devil} drags you back across the line by the collar. You owe it now. Again.'] },
   'body.lost': { title: 'Lost your {part}', text: ['Your {part} is gone. You learn to live without it.', 'The doctors cannot save your {part}.'] },
   'body.regrown': { title: 'Your {part} grew back', text: ['Flesh bubbles and knits. Your {part} grows back overnight.', 'You wake up with your {part} back. It itches terribly.'] },
 
@@ -75,6 +76,10 @@ export const NARRATIVE: Record<string, Narrative> = {
   },
 
   // ---------- events ----------
+  'event.traffic_accident': { title: 'Accident', text: ['A delivery truck runs the light. You wake up in hospital with no memory of the crash.', 'Your bike goes under a taxi. The taxi wins.', 'A car mounts the pavement right where you are standing.'] },
+  'event.serious_illness': { title: 'Seriously ill', text: ['A cough that will not go away turns into pneumonia. You spend a month in hospital.', 'The doctor\'s face tells you before she does. It is serious.', 'Something is wrong inside you. The tests take weeks. The treatment takes longer.'] },
+  'event.street_violence': { title: 'Attacked', text: ['A drunk with a broken bottle decides you looked at him wrong.', 'Three men corner you near the station. You fight. You lose.', 'Someone pulls a knife over nothing at all.'] },
+  'event.heart_scare': { title: 'Your heart', text: ['Your chest seizes on the stairs. You wake up in an ambulance.', 'A heart attack, the doctor says. A small one. Next time it might not be.'] },
   'event.childhood_illness': { title: 'Sick', text: ['A fever keeps you in bed for weeks.', 'You catch something nasty going around school.'] },
   'event.gifted_teacher': { title: 'A good teacher', text: ['A teacher sees something in you and gives you books nobody else gets.', 'Your teacher stays after class to answer your endless questions.'] },
   'event.schoolyard_fight': { title: 'Schoolyard fight', text: ['An older kid picks a fight. You do not win, but you do not run.', 'You get into a scrap behind the gym and come out with a split lip and a reputation.'] },

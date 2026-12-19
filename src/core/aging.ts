@@ -6,6 +6,7 @@ import { rollEvents } from './events';
 import { storyYear } from './arcs';
 import { relationshipsYear } from './people';
 import { healWounds } from './wounds';
+import { hasRegen, yearlyIncome, yearlyRegen } from './bestiary';
 import type { Rng } from './rng';
 import { addLog, applyAndLog, applyDeltas, lifeStage, maxEnergy, round1 } from './stats';
 import type { Deltas, Devil, GameState, LimbPart } from './types';
@@ -90,7 +91,12 @@ export function ageUp(state: GameState, rng: Rng): GameState {
   s = prisonYear(s);
   s = careerYear(s, rng);
   s = relationshipsYear(s, rng);
-  s = healWounds(s, s.counters[`rested${state.age}`] ? 1 : 0);
+  s = healWounds(s, (s.counters[`rested${state.age}`] ? 1 : 0) + (hasRegen(s) ? 1 : 0));
+  {
+    const regen = yearlyRegen(s);
+    const income = yearlyIncome(s);
+    if (regen || income) s = applyDeltas(s, { stats: { health: regen }, money: income }).state;
+  }
   s = rebirths(s, rng);
   s = refreshEncounters(s, rng);
   if (s.stats.health > 0) s = rollEvents(s, rng);

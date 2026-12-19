@@ -5,6 +5,7 @@
  *  - powers you can call on in fights (once per fight, at a price)
  *  - demand scenes when the devil comes back to collect
  */
+import { kitOf, TIER_NAME, TIER_STRIKE } from '../core/bestiary';
 import { fightDetailed } from '../core/combat';
 import { devilFrom, isCanon } from '../core/devils';
 import { murder, patchRel } from '../core/people';
@@ -38,7 +39,7 @@ hooks.echo = (c) => {
     if (r?.alive) return `⟡ Someone named ${nameOf(r)} keeps calling you. You have no idea who they are, but every time, something in your chest aches.`;
   }
   const story = MARKS[m.devil];
-  return story ? `⟡ ${story.echoes[(h >> 3) % 2]}` : undefined;
+  return story ? `⟡ ${story.echoes[(h >>> 3) % 2]}` : undefined;
 };
 
 // ---------------------------------------------------------------- powers
@@ -46,17 +47,23 @@ hooks.echo = (c) => {
 /** "Call on" options for a fight. Each contracted devil can help once per fight. */
 export function powerOptions(onUse: (c: Ctx, adv: number, text: string) => ReturnType<Option['run']>, exclude?: (c: Ctx) => string): Option[] {
   return Object.keys(MARKS).map((key) => ({
-    label: () => `${MARKS[key].power[0]} (contract power)`,
+    label: () => {
+      const k = kitOf(key);
+      return k ? `${k.attack[0]} (${t(key)})` : `${MARKS[key].power[0]} (contract power)`;
+    },
     hint: (c: Ctx) => {
       const m = markOf(c, key)!;
-      return `Big edge · costs ${['', 'a little', 'dearly', 'terribly'][m.severity]}`;
+      const k = kitOf(key);
+      const edge = k ? `${TIER_NAME[k.tier]} attack, +${TIER_STRIKE[k.tier]} edge` : 'Big edge';
+      return `${edge} · costs ${['', 'a little', 'dearly', 'terribly'][m.severity]}`;
     },
     show: (c: Ctx) => hasMark(c, key) && !c.vars[`used:${key}`] && exclude?.(c) !== key,
     run: (c: Ctx) => {
       const m = markOf(c, key)!;
       setVar(c, `used:${key}`, 1);
       const extra = payForPower(c, m);
-      return onUse(c, m.severity + 1, `${MARKS[key].power[1]}${extra}`);
+      const k = kitOf(key);
+      return onUse(c, k ? TIER_STRIKE[k.tier] : m.severity + 1, `${k ? k.attack[1] : MARKS[key].power[1]}${extra}`);
     },
   }));
 }
