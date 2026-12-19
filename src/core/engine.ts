@@ -77,6 +77,8 @@ export function dispatch(state: GameState, cmd: Command): GameState {
       break;
     case 'action':
       s = runAction(state, cmd.id, rng);
+      // every action has a story: a short scene plays after it, if one is written for it
+      if (s.energy < state.energy && cmd.id !== 'quitJob') s = startScene(s, { scenario: `act.${cmd.id}`, vars: {} });
       break;
     case 'pursue': {
       // You never just sign: tracking a rumour starts a story that may end in a contract.

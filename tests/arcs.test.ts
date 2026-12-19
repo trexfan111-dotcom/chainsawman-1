@@ -289,3 +289,23 @@ describe('battles', () => {
     assert.ok(sawBattle);
   });
 });
+
+describe('every action has a story', () => {
+  it('actions open a scene for every life stage, job and situation', () => {
+    const cases: Partial<GameState>[] = [
+      { age: 8 }, { age: 15 }, { age: 30 }, { age: 70 }, { age: 30, prisonUntil: 40 },
+      { age: 30, career: { track: 'hunter_public', rank: 1, performance: 50, years: 2 } },
+      { age: 30, career: { track: 'civilian', rank: 0, performance: 50, years: 2 } },
+      { age: 30, species: 'fiend' }, { age: 30, species: 'hybrid' },
+    ];
+    for (const over of cases)
+      for (const id of ['study', 'train', 'rest', 'work', 'therapy', 'gamble', 'drinkBlood'] as const)
+        for (let pick = 0; pick < 3; pick++) {
+          const s0 = adult({ ...over, money: 50000, energy: 3 });
+          const s = dispatch(s0, { type: 'action', id });
+          if (s.energy === s0.energy) continue; // not available in this situation
+          assert.equal(s.scene?.scenario, `act.${id}`, `${id} at ${JSON.stringify(over)}`);
+          play(s, pick);
+        }
+  });
+});
