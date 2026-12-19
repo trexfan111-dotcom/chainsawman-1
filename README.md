@@ -112,3 +112,10 @@ The RNG state is stored in the game state, so a whole life replays the same way 
 - **Journal tab**: every ongoing storyline (chapter, when the next one is due, who and which devil it involves) and every finished one.
 - **Children**: a new family role. Family members can never be dated.
 - 20 more everyday scenes. Fixes: a rank-overflow crash, and stranger names clashing with other people's.
+
+## v8: battles, and a story for everything
+
+- **Start as a girl or a boy** (or random) from the start screen. Keys: G, B, N.
+- **Round-by-round battles** end every hunt and every ambush you fight back against. The devil telegraphs a move each round (heavy, quick, trick, swarm or its signature attack), and the success chance of every option shifts with it: guard against heavy blows, counter quick ones, wait out tricks, use the terrain against swarms. You can also call your own devils' attacks, shield bystanders, run, spare a beaten devil, or force it into a contract.
+- **Storylines born from battles**: a devil that escapes wounded comes back for a rematch; one you spared repays you; people you saved find you; bad wounds become *Scar Tissue*; killing a Dread-class devil or worse makes you *Famous*.
+- **Everything has a story**: every action (by age, job, prison and species), every random event, every hire, promotion, firing and resignation, graduations, prison and release, and every decade birthday from 10 to 100 has its own scene with choices.
