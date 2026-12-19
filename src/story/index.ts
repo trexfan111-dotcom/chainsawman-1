@@ -7,5 +7,6 @@ import './arcs/arcsA';
 import './arcs/arcsB';
 import './vignettes';
 import './arcs/canonArcs';
+import './arcs/canonSagas';
 export { DEVIL_STORIES, paymentPhrase } from './devilScenes';
 export { MARKS } from './marks';
