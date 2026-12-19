@@ -2,7 +2,7 @@
  * Original anime-style bust portraits, generated from a seed. The drawing lives on a
  * 200×240 canvas: head centred at (100, 100), shoulders at the bottom edge.
  */
-import type { Gender, Mood } from '../core/types';
+import type { Gender, MentalTrait, Mood, PhysicalTrait } from '../core/types';
 import { artRng, mirrorX, shade } from './util';
 
 export type Outfit = 'suit' | 'uniform' | 'hoodie' | 'casual' | 'kimono';
@@ -17,6 +17,28 @@ export interface PortraitOpts {
   species?: 'human' | 'hybrid' | 'fiend';
   /** 0 healthy, 1 hurt (bandages), 2 badly hurt (blood, bruises), 3 dying. */
   injury?: 0 | 1 | 2 | 3;
+  physical?: PhysicalTrait[];
+  mental?: MentalTrait[];
+}
+
+/** Accessories and marks drawn on top of the face, from physical traits. */
+function physicalSvg(ph: PhysicalTrait[], skin: string, hair: string): string {
+  let out = '';
+  if (ph.includes('freckled')) out += [[70, 118], [76, 122], [82, 117], [118, 117], [124, 122], [130, 118], [74, 112], [126, 112]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="${shade(skin, -0.35)}"/>`).join('');
+  if (ph.includes('scarred')) out += '<path d="M66 92 L86 124" stroke="#9b4d4d" stroke-width="2.5" stroke-linecap="round"/><path d="M70 98 L74 96 M74 104 L78 102 M78 110 L82 108" stroke="#9b4d4d" stroke-width="1.5"/>';
+  if (ph.includes('glasses')) out += '<rect x="66" y="96" width="28" height="20" rx="6" fill="#bfe3ff" fill-opacity=".12" stroke="#1d1d24" stroke-width="2.5"/><rect x="106" y="96" width="28" height="20" rx="6" fill="#bfe3ff" fill-opacity=".12" stroke="#1d1d24" stroke-width="2.5"/><path d="M94 104 Q100 100 106 104 M66 102 L58 100 M134 102 L142 100" stroke="#1d1d24" stroke-width="2.5" fill="none"/>';
+  if (ph.includes('eyepatch')) out += '<path d="M56 86 L144 78" stroke="#111" stroke-width="3"/><path d="M108 94 Q122 90 134 96 L132 116 Q120 122 110 114 Z" fill="#111"/>';
+  if (ph.includes('pierced')) out += '<circle cx="54" cy="116" r="2.5" fill="#d9d9e0"/><circle cx="146" cy="116" r="2.5" fill="#d9d9e0"/><circle cx="54" cy="108" r="2" fill="#d9d9e0"/><path d="M122 86 a3 3 0 1 0 4 4" stroke="#d9d9e0" stroke-width="1.8" fill="none"/>';
+  if (ph.includes('tattooed')) out += `<path d="M88 160 Q80 168 86 176 M112 160 Q120 168 114 176 M92 166 L108 166" stroke="${shade(hair, -0.1)}" stroke-width="2" fill="none" opacity=".75"/>`;
+  return out;
+}
+
+/** Shoulder width and neck from build. */
+function buildBody(ph: PhysicalTrait[]): { body: string; neck: [number, number] } {
+  if (ph.includes('stocky')) return { body: 'M8 240 Q14 176 100 168 Q186 176 192 240 Z', neck: [84, 32] };
+  if (ph.includes('athletic')) return { body: 'M12 240 Q20 172 100 168 Q180 172 188 240 Z', neck: [86, 28] };
+  if (ph.includes('frail')) return { body: 'M38 240 Q40 186 100 172 Q160 186 162 240 Z', neck: [91, 18] };
+  return { body: 'M22 240 Q26 182 100 170 Q174 182 178 240 Z', neck: [88, 24] };
 }
 
 function injurySvg(level: number, skin: string): string {
@@ -124,7 +146,7 @@ function frontHair(style: Style, c: string): string {
 
 // ---------- face ----------
 
-function eyes(t: Traits, gender: Gender, mood: Mood, species: PortraitOpts['species']): string {
+function eyes(t: Traits, gender: Gender, mood: Mood, species: PortraitOpts['species'], cold = false): string {
   const iris = species === 'hybrid' || species === 'fiend' ? '#d6262b' : t.eye;
   if (mood === 'dead') {
     return [80, 120].map((x) => `<path d="M${x - 7} 98 L${x + 7} 110 M${x + 7} 98 L${x - 7} 110" stroke="#222" stroke-width="3" stroke-linecap="round"/>`).join('');
@@ -139,15 +161,19 @@ function eyes(t: Traits, gender: Gender, mood: Mood, species: PortraitOpts['spec
         return `<path d="M${x - 10} 106 Q${x} 96 ${x + 10} 106" stroke="#1b1b20" stroke-width="3" fill="none" stroke-linecap="round"/>`;
       }
       const sry = ry * squint;
+      // shy people look away and down; cold people look through you from under heavy lids
+      const dx = mood === 'shy' ? -4 : 0;
+      const dy = mood === 'shy' ? 2 : 0;
+      const lid = cold && (mood === 'neutral' || mood === 'smirk') ? `<path d="M${x - 12} ${105 - sry} L${x + 12} ${105 - sry} L${x + 12} ${102} Q${x} ${99} ${x - 12} ${102} Z" fill="${t.skin}"/><path d="M${x - 12} ${102} Q${x} ${99} ${x + 12} ${102}" stroke="#1b1b20" stroke-width="3" fill="none"/>` : '';
       const lash = gender === 'f' ? `<path d="M${x - 12 * -dir} ${102 - sry} l${-5 * dir} -4" stroke="#1b1b20" stroke-width="2.5" stroke-linecap="round"/>` : '';
       return `<g>
         <ellipse cx="${x}" cy="105" rx="11" ry="${sry}" fill="#fff"/>
-        <ellipse cx="${x}" cy="${106}" rx="7" ry="${Math.min(sry, 8.5)}" fill="${iris}"/>
-        <ellipse cx="${x}" cy="${108}" rx="7" ry="${Math.min(sry, 8.5) * 0.5}" fill="${shade(iris, -0.35)}" opacity=".6"/>
-        <ellipse cx="${x}" cy="106" rx="3.2" ry="${Math.min(sry, 8.5) * 0.6}" fill="#111"/>
-        <circle cx="${x + 3}" cy="${102}" r="2.4" fill="#fff"/><circle cx="${x - 3}" cy="${110}" r="1.2" fill="#fff" opacity=".8"/>
+        <ellipse cx="${x + dx}" cy="${106 + dy}" rx="7" ry="${Math.min(sry, 8.5)}" fill="${iris}"/>
+        <ellipse cx="${x + dx}" cy="${108 + dy}" rx="7" ry="${Math.min(sry, 8.5) * 0.5}" fill="${shade(iris, -0.35)}" opacity=".6"/>
+        <ellipse cx="${x + dx}" cy="${106 + dy}" rx="3.2" ry="${Math.min(sry, 8.5) * 0.6}" fill="#111"/>
+        <circle cx="${x + 3 + dx}" cy="${102 + dy}" r="2.4" fill="#fff"/><circle cx="${x - 3 + dx}" cy="${110 + dy}" r="1.2" fill="#fff" opacity=".8"/>
         <path d="M${x - 12} ${105 - sry * 0.6} Q${x} ${103 - sry * 1.45} ${x + 12} ${105 - sry * 0.6}" stroke="#1b1b20" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-        ${lash}
+        ${lash}${lid}
       </g>`;
     })
     .join('');
@@ -158,6 +184,7 @@ function brows(mood: Mood, hair: string): string {
   const shapes: Record<string, [string, string]> = {
     angry: ['M68 88 L92 94', 'M132 88 L108 94'],
     sad: ['M70 92 L92 86', 'M130 92 L108 86'],
+    shy: ['M70 91 Q80 86 92 88', 'M130 91 Q120 86 108 88'],
     scared: ['M70 88 Q80 82 92 88', 'M130 88 Q120 82 108 88'],
     smirk: ['M70 90 L92 89', 'M130 86 L108 90'],
   };
@@ -180,6 +207,8 @@ function mouth(mood: Mood): string {
       return '<path d="M92 133 Q102 136 110 128" stroke="#5a1d1d" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
     case 'dead':
       return '<path d="M92 134 L108 134" stroke="#444" stroke-width="2"/>';
+    case 'shy':
+      return '<path d="M94 134 Q97 132 100 134 Q103 136 106 134" stroke="#5a1d1d" stroke-width="2" fill="none" stroke-linecap="round"/>';
     default:
       return '<path d="M94 133 Q100 135 106 133" stroke="#5a1d1d" stroke-width="2" fill="none" stroke-linecap="round"/>';
   }
@@ -187,8 +216,7 @@ function mouth(mood: Mood): string {
 
 // ---------- clothes ----------
 
-function outfitSvg(o: Outfit, t: Traits, gender: Gender): string {
-  const body = 'M22 240 Q26 182 100 170 Q174 182 178 240 Z';
+function outfitSvg(o: Outfit, t: Traits, gender: Gender, body = 'M22 240 Q26 182 100 170 Q174 182 178 240 Z'): string {
   switch (o) {
     case 'suit':
       return `<path d="${body}" fill="#17171c"/><path d="M84 172 L100 214 L116 172 Z" fill="#f4f4f4"/>
@@ -214,7 +242,9 @@ export function portrait(o: PortraitOpts): string {
   const outfit = o.outfit ?? t.outfitSeed;
   const skin = mood === 'dead' ? shade(t.skin, -0.25) : t.skin;
   const skinShade = shade(skin, -0.12);
-  const blush = mood === 'love' || mood === 'happy' ? `<ellipse cx="74" cy="122" rx="9" ry="4" fill="#ff6f86" opacity="${mood === 'love' ? 0.55 : 0.3}"/><ellipse cx="126" cy="122" rx="9" ry="4" fill="#ff6f86" opacity="${mood === 'love' ? 0.55 : 0.3}"/>` : '';
+  const ph = o.physical ?? [];
+  const build = buildBody(ph);
+  const blush = mood === 'shy' ? '<ellipse cx="74" cy="122" rx="11" ry="5" fill="#ff6f86" opacity=".6"/><ellipse cx="126" cy="122" rx="11" ry="5" fill="#ff6f86" opacity=".6"/><path d="M68 124 l4 -3 M74 125 l4 -3 M122 125 l4 -3 M128 124 l4 -3" stroke="#e0566f" stroke-width="1"/>' : mood === 'love' || mood === 'happy' ? `<ellipse cx="74" cy="122" rx="9" ry="4" fill="#ff6f86" opacity="${mood === 'love' ? 0.55 : 0.3}"/><ellipse cx="126" cy="122" rx="9" ry="4" fill="#ff6f86" opacity="${mood === 'love' ? 0.55 : 0.3}"/>` : '';
   const tear = mood === 'sad' ? '<path d="M128 112 Q126 122 129 126 Q133 122 128 112 Z" fill="#7fc8ff"/>' : '';
   const sweat = mood === 'scared' ? '<path d="M142 80 Q138 92 142 96 Q147 92 142 80 Z" fill="#9fd9ff"/>' : '';
   const scar = o.species === 'hybrid' ? '<path d="M116 86 L128 120" stroke="#b33" stroke-width="2.5" opacity=".8"/>' : '';
@@ -222,15 +252,15 @@ export function portrait(o: PortraitOpts): string {
   const mole = t.mole ? '<circle cx="118" cy="128" r="1.6" fill="#3a2a22"/>' : '';
   return `
     ${backHair(t.style, t.hair)}
-    <rect x="88" y="140" width="24" height="40" fill="${skinShade}"/>
-    ${outfitSvg(outfit, t, o.gender)}
+    <rect x="${build.neck[0]}" y="140" width="${build.neck[1]}" height="40" fill="${skinShade}"/>
+    ${outfitSvg(outfit, t, o.gender, build.body)}
     <ellipse cx="57" cy="108" rx="6" ry="10" fill="${skin}"/><ellipse cx="143" cy="108" rx="6" ry="10" fill="${skin}"/>
     <path d="M58 92 Q58 50 100 48 Q142 50 142 92 Q142 128 120 147 Q106 158 100 158 Q94 158 80 147 Q58 128 58 92 Z" fill="${skin}"/>
     <path d="M60 100 Q62 130 80 147 Q90 154 100 156 Q84 140 78 118 Z" fill="${skinShade}" opacity=".35"/>
-    ${blush}${eyes(t, o.gender, mood, o.species)}${brows(mood, t.hair)}
+    ${blush}${eyes(t, o.gender, mood, o.species, o.mental?.includes('cold'))}${brows(mood, t.hair)}
     <path d="M100 112 L97 121 L101 122" stroke="${shade(skin, -0.3)}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
     ${mouth(mood)}${mole}${tear}${sweat}${scar}
-    ${frontHair(t.style, t.hair)}${horns}${injurySvg(o.injury ?? 0, skin)}`;
+    ${frontHair(t.style, t.hair)}${horns}${physicalSvg(ph, skin, t.hair)}${injurySvg(o.injury ?? 0, skin)}`;
 }
 
 /** Standalone <svg> for UI thumbnails. */

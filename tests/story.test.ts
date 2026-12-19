@@ -210,7 +210,7 @@ describe('scene fuzzing', () => {
     }
   });
   it('every registered scenario is covered by the fuzz', () => {
-    const covered = new Set(['sighting', 'contract', 'hunt', 'ambush', 'rel.meet', 'rel.rival_insult', ...REL.map((r) => r[0])]);
+    const covered = new Set(['sighting', 'contract', 'hunt', 'ambush', 'rel.meet', 'rel.rival_insult', ...REL.map((r) => r[0]), 'demand', 'pursuit', 'captive', 'deathbed', 'rogue.ambush', 'rogue.heist', 'division.assign', 'division.mission', 'exp.first_kill', 'exp.near_death', 'exp.academy']);
     for (const id of scenarioIds()) assert.ok(covered.has(id), `${id} not fuzzed`);
   });
 });

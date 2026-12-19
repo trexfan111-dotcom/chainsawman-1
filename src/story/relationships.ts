@@ -6,6 +6,7 @@ import { makeNpc, murder, npcAge, partnerOf, canBeIntimate, canDate, sendToPriso
 import { bondNpc, check, gain, hintFor, npcOf, patchNpc, register, setVar, type Ctx, type Scenario } from '../core/story';
 import type { ArtSpec, Gender, Mood, Relationship, RelationRole } from '../core/types';
 import { hashStr } from '../content/hash';
+import { hasMark, powerOptions } from './marksEngine';
 
 // ---------- helpers ----------
 
@@ -142,6 +143,7 @@ function interactText(c: Ctx): string {
   const nm = full(r);
   const age = npcAge(c.s, r);
   const p = they(r.gender);
+  if (r.forgotten) return `${nm}, ${age}. You have no memory of this person at all. A devil took that from you.\n\n${cap(p)} looks at you with a kind of grief you do not understand. "You really don't remember," ${p} says. It is not a question.`;
   let mood: string;
   if (r.role === 'parent') mood = r.bond > 50 ? `Your ${r.gender === 'f' ? 'mother' : 'father'} lights up when you visit.` : `Your ${r.gender === 'f' ? 'mother' : 'father'} sighs when you walk in.`;
   else if (r.role === 'partner') mood = r.bond > 60 ? `${cap(p)} kisses you hello like it has been weeks, not hours.` : `${cap(p)} has been distant lately.`;
@@ -210,6 +212,10 @@ const interact: Scenario = {
             patchNpc(c, { intimate: true });
             bondNpc(c, c.rng.int(6, 12));
             gain(c, { stats: { sanity: c.rng.int(5, 9), health: 2 } });
+            if (hasMark(c, 'fear.angel')) {
+              patchNpc(c, { ageOffset: n(c).ageOffset + 3 });
+              return { title: 'A night together, and its cost', text: `You forget the gloves. In the morning there is grey in ${r.given}'s hair that was not there last night, and three years gone that you will never be able to give back. ${cap(they(r.gender))} does not know. You do.`, art: scene(c, 'bedroom', 'love', 'sad', ['hearts', 'fade']) };
+            }
             const lines = [
               `${r.given} pulls you close as the rain starts against the window. The rest of the night belongs to the two of you.`,
               `Candlelight, cheap wine, and ${r.given} laughing into your shoulder. You turn off the lights. What happens next is nobody else's business.`,
@@ -248,6 +254,54 @@ const interact: Scenario = {
             }
             bondNpc(c, -5);
             return { text: `${r.given} hears you out, then laughs in your face.`, art: scene(c, 'street_night', 'smirk', 'sad') };
+          },
+        },
+        {
+          label: 'Try to remember them',
+          hint: hintFor('resolve', 65),
+          show: (c) => !!n(c).forgotten,
+          run: (c) => {
+            const r = n(c);
+            if (check(c, 'resolve', 65)) {
+              patchNpc(c, { forgotten: false, bond: 25 });
+              gain(c, { stats: { sanity: 5 } });
+              return { title: 'A crack of light', text: `${r.given} shows you old photographs, one by one. On the fortieth, something breaks open: a laugh, a summer, a name. Not everything comes back. Enough does.`, art: scene(c, 'apartment', 'love', 'sad') };
+            }
+            gain(c, { stats: { sanity: -4 } });
+            return { title: 'Nothing', text: `You look at the photographs of yourself with ${r.given}. It is like looking at strangers. ${cap(they(r.gender))} leaves quietly.`, art: scene(c, 'apartment', 'sad', 'sad') };
+          },
+        },
+        {
+          label: 'Command them (the Leash)',
+          hint: () => 'Control Devil · always works · costs you',
+          show: (c) => hasMark(c, 'fear.control') && n(c).role !== 'devil_companion' && !n(c).obedient,
+          run: (c) => {
+            const r = n(c);
+            patchNpc(c, { obedient: true, bond: Math.max(n(c).bond, 60) });
+            gain(c, { stats: { sanity: -6 } });
+            return { title: 'Obedience', text: `You tell ${r.given} to love you. ${cap(they(r.gender))} blinks, and then ${they(r.gender)} does, completely and without question. ${cap(their(r.gender))} eyes are a little emptier than before. You will never know what ${they(r.gender)} really thought of you.`, art: scene(c, 'apartment', 'neutral', 'smirk') };
+          },
+        },
+        {
+          label: 'Drive three nails into them (the Curse)',
+          hint: () => 'Curse Devil · certain death · costs years',
+          show: (c) => hasMark(c, 'fear.curse') && n(c).bond < 0,
+          run: (c) => {
+            const r = n(c);
+            patchNpc(c, { alive: false });
+            gain(c, { lifespan: -3, stats: { sanity: -8 } });
+            c.s = { ...c.s, counters: { ...c.s.counters, murders: (c.s.counters.murders ?? 0) + 1 } };
+            return { title: 'One. Two. Three.', text: `You brush past ${r.given} on the street three times in one afternoon. That night, something enormous hums a nursery rhyme outside ${their(r.gender)} window. ${cap(they(r.gender))} is found in the morning with no marks at all. Nobody could ever prove anything.`, art: scene(c, 'graveyard', 'dead', 'neutral', ['blood']) };
+          },
+        },
+        {
+          label: 'Look at how long they have (Death)',
+          show: (c) => hasMark(c, 'fear.death') && n(c).role !== 'devil_companion',
+          run: (c) => {
+            const r = n(c);
+            const years = 1 + (hashStr(`${r.id}|death`) % 40);
+            gain(c, { stats: { sanity: -2 } });
+            return { title: 'You see it', text: `You look at ${r.given} and feel it, the way you always do now: ${years} year${years === 1 ? '' : 's'}. ${years < 5 ? 'You hug them a little too long. They ask what is wrong. You do not tell them.' : 'Enough time. Maybe.'}`, art: scene(c, 'park', undefined, 'sad') };
           },
         },
         {
@@ -368,7 +422,7 @@ const dateNight: Scenario = {
       text: (c) => `${n(c).given} texts you: "Tonight. Just us. No hunting, no work. Please?"`,
       art: (c) => scene(c, 'apartment', 'happy'),
       options: [
-        { label: 'A fancy dinner ($300)', show: (c) => c.s.money >= 300, run: (c) => { bondNpc(c, 12); gain(c, { money: -300, stats: { sanity: 5 } }); return { text: `White tablecloths, a view of the bay, and ${n(c).given} stealing food off your plate. A perfect night.`, art: scene(c, 'bar', 'love', 'happy', ['hearts']) }; } },
+        { label: 'A fancy dinner ($300)', show: (c) => c.s.money >= 300, run: (c) => { bondNpc(c, 12); gain(c, { money: -300, stats: { sanity: 5 } }); return { text: `White tablecloths, a view of the bay, and ${n(c).given} stealing food off your plate. A perfect night.${hasMark(c, 'fear.famine') ? ' Every bite tastes of ash. You smile through all of it so they never know.' : ''}`, art: scene(c, 'bar', 'love', 'happy', ['hearts']) }; } },
         {
           label: 'Stay in together',
           run: (c) => {
@@ -578,6 +632,7 @@ const rivalAttack: Scenario = {
             return { text: `${r.given} is not interested in talking. The knife answers for ${them(r.gender)}.`, art: scene(c, 'alley', 'angry', 'scared', ['blood']) };
           },
         },
+        ...powerOptions((c, _adv, text) => ({ title: 'Your devil answers', text: `${text}\n\n${n(c).given} is thrown against the wall, broken. ${cap(their(n(c).gender))} life is in your hands.`, art: scene(c, 'alley', 'scared', 'angry', ['blood_heavy']), next: 'aftermath' })),
       ],
     },
     aftermath: {

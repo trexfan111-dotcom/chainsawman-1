@@ -73,7 +73,30 @@ export interface Career {
 }
 
 export type RelationRole = 'parent' | 'friend' | 'partner' | 'spouse' | 'ex' | 'rival' | 'devil_companion';
-export type Trait = 'kind' | 'jealous' | 'violent' | 'ambitious' | 'shy' | 'cheerful' | 'cold';
+
+/** Personality. Also used for devil temperaments, so traits can resonate. */
+export type MentalTrait =
+  | 'kind' | 'jealous' | 'violent' | 'ambitious' | 'shy' | 'cheerful' | 'cold'
+  | 'bold' | 'cunning' | 'reckless' | 'calm' | 'loyal' | 'cruel';
+export type Trait = MentalTrait;
+
+export type PhysicalTrait = 'tall' | 'short' | 'athletic' | 'frail' | 'stocky' | 'scarred' | 'freckled' | 'glasses' | 'tattooed' | 'pierced' | 'eyepatch';
+
+/**
+ * A contract's lasting mark on your life. It shapes scenes (echo lines, extra options),
+ * lets the devil come back with demands, and lets you call on its power.
+ */
+export interface Mark {
+  devil: string;
+  age: number;
+  severity: 1 | 2 | 3;
+  /** Grows when you defy the devil; it comes back harder. */
+  anger: number;
+  /** Paid with memories: the person you forgot. */
+  forgot?: string;
+  /** Paid with lifespan: the age you now know you will die. */
+  deathAge?: number;
+}
 
 /** A named person (or companion devil) in the player's life. */
 export interface Relationship {
@@ -91,6 +114,10 @@ export interface Relationship {
   trait: Trait;
   metAge: number;
   intimate?: boolean;
+  /** Erased from your memory by a contract. */
+  forgotten?: boolean;
+  /** Under the Control Devil's command. */
+  obedient?: boolean;
 }
 
 export interface Deltas {
@@ -113,7 +140,7 @@ export interface LogEntry {
 
 export type Education = 0 | 1 | 2 | 3;
 
-export type Mood = 'neutral' | 'happy' | 'angry' | 'sad' | 'scared' | 'smirk' | 'love' | 'dead';
+export type Mood = 'neutral' | 'happy' | 'angry' | 'sad' | 'scared' | 'smirk' | 'love' | 'dead' | 'shy';
 export type Pose = 'idle' | 'attack' | 'hurt' | 'dead' | 'hidden' | 'offer';
 
 /** Serialisable description of a scene picture; the art layer draws it. */
@@ -184,12 +211,13 @@ export interface GameState {
   scene: SceneState | null;
   sceneQueue: SceneStart[];
   prisonUntil?: number;
+  marks: Mark[];
 }
 
 export type Command =
   | { type: 'ageUp' }
   | { type: 'action'; id: ActionId }
-  | { type: 'negotiate'; index: number }
+  | { type: 'pursue'; index: number }
   | { type: 'hunt'; index: number }
   | { type: 'interact'; id: string }
   | { type: 'applyJob'; track: CareerTrack }

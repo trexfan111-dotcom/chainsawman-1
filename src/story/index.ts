@@ -1,4 +1,7 @@
 /** Importing this module registers every scenario with the scene engine. */
 import './devilScenes';
 import './relationships';
+import './marksEngine';
+import './world';
 export { DEVIL_STORIES, paymentPhrase } from './devilScenes';
+export { MARKS } from './marks';

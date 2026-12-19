@@ -5,6 +5,11 @@ An original BitLife-style life simulator. In its world, devils are born from hum
 **Content note:** includes violence, murder and adult relationships. Intimate scenes are adults-only (both characters 18+) and fade to black.
 
 ## What's in it
+- **Contracts are stories, not purchases.** You never pick a devil off a list. You track a rumour down (and find it mid-massacre, feeding, cornered by hunters, or being summoned by a cult), the Bureau forces a captured devil on you, a devil comes to your deathbed, or one corners you. Your personality decides how it goes: every devil has a temperament, and a matching or complementary trait makes it easier to deal with.
+- **Contracts leave marks that last the whole playthrough.** Each devil has a named burden (the Control Devil's Leash, the War Devil's Armoury of the Heart, the Fox's Bite...). These echo into other scenes, unlock powers you can call on in fights at a story cost, and bring the devil back with demands. Paying with memories erases the person you love most. Paying with years means you know the age you will die. Canon devils add their own rules: the Control Devil lets you command people and sometimes decides for you, the Future Devil shows you how each choice will turn out, the Angel Devil's touch ages your partner, the Curse Devil's nails, the Death Devil's sight, and more. The more powerful the devil, the heavier and more frequent its demands.
+- **Physical and mental traits** for you and everyone you meet (shy, bold, cunning, cruel...; tall, frail, scarred, glasses, eyepatch...). They change the odds of every check and how people look: a shy person looks away and blushes, glasses, scars, freckles and tattoos are drawn, and build changes the shoulders.
+- **Unique names:** nobody in a life shares a full name or a given name.
+- **More of the world:** rogue devil hunters, heists, Bureau divisions (Division 1, Special Division 4 with a devil partner, Intelligence), missions, the hunter academy exam, first kills, and hospital stays.
 - **12 canon devils**: Control, War, Chainsaw, Gun, Darkness, Death, Famine, Future, Fox, Ghost, Angel and Curse. Each has its own long-form sighting, bargain, 3-stage hunt and ambush. They are rare (about 5% of encounters, more as your notoriety grows), but when one surfaces it takes priority over the original devils. Only one of each exists per world. A contract with one is permanent and survives your death, and one you kill never returns. They are never drawn: their art is a censor block.
 - **16 original devils**, from the Vending Machine Devil to the Blackout Devil. Each has its own design, lair, sighting, bargaining voice, a 3-stage hunt and an ambush. They persist through your life. A devil you have a contract with can never be hunted, and a killed devil stays dead until it is reborn years later.
 - **Roleplay scenes** with branching A/B/C/D choices. Each choice shows its stat check and odds, and every stage has its own picture.
@@ -17,7 +22,7 @@ An original BitLife-style life simulator. In its world, devils are born from hum
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # 167 tests: rules, canon-devil rules, names, and fuzzing of every scene
+npm test           # 215 tests: rules, canon devils, marks, traits, names, and fuzzing of every scene
 npm run simulate   # balance harness: plays thousands of lives with 4 bot strategies
 npm run build      # typecheck + production build into dist/
 ```

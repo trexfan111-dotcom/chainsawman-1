@@ -192,3 +192,8 @@ details.final summary { cursor: pointer; color: var(--amber); font: 600 13px var
 .condition { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg); border-left: 3px solid var(--red); }
 .condition h3 { margin: 0 0 4px; font: 700 11px var(--mono); text-transform: uppercase; color: var(--dim); letter-spacing: 1px; }
 .condition p { margin: 2px 0; font-size: 12px; color: #d6ccc8; }
+.traits { display: flex; gap: 4px; flex-wrap: wrap; }
+.trait { font: 600 9px var(--mono); padding: 1px 6px; border-radius: 99px; text-transform: uppercase; letter-spacing: .5px; }
+.trait.m { background: #3a1d2a; color: #ffb3c9; }
+.trait.p { background: #1d2a3a; color: #b3d4ff; }
+.condition p { line-height: 1.45; }

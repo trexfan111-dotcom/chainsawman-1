@@ -26,7 +26,7 @@ export function makeNpc(state: GameState, rng: Rng, o: NpcOpts): [Relationship, 
   const [id, s] = newId(state, 'p');
   const gender = o.gender ?? rollGender(rng);
   const companion = o.role === 'devil_companion';
-  const name = companion ? { given: rng.pick(PET_NAMES), family: '' } : rollName(rng, gender, o.family);
+  const name = companion ? uniquePet(s, rng) : uniqueName(s, rng, gender, o.family);
   const npc: Relationship = {
     id,
     role: o.role,
@@ -41,6 +41,31 @@ export function makeNpc(state: GameState, rng: Rng, o: NpcOpts): [Relationship, 
     metAge: state.age,
   };
   return [npc, { ...s, relationships: [...s.relationships, npc] }];
+}
+
+/** Every person in a life has their own name: no repeated full names or given names. */
+export function takenNames(s: GameState): { full: Set<string>; given: Set<string> } {
+  const full = new Set<string>([`${s.family} ${s.given}`]);
+  const given = new Set<string>([s.given]);
+  for (const r of s.relationships) {
+    full.add(`${r.family} ${r.given}`);
+    given.add(r.given);
+  }
+  return { full, given };
+}
+
+export function uniqueName(s: GameState, rng: Rng, gender: Gender, family?: string, extraGiven: string[] = []) {
+  const taken = takenNames(s);
+  extraGiven.forEach((g) => taken.given.add(g));
+  let name = rollName(rng, gender, family);
+  for (let i = 0; i < 60 && (taken.full.has(`${name.family} ${name.given}`) || taken.given.has(name.given)); i++) name = rollName(rng, gender, family);
+  return name;
+}
+
+function uniquePet(s: GameState, rng: Rng) {
+  const used = new Set(s.relationships.map((r) => r.given));
+  const free = PET_NAMES.filter((n) => !used.has(n));
+  return { given: free.length ? rng.pick(free) : `${rng.pick(PET_NAMES)}-${s.relationships.length}`, family: '' };
 }
 
 /** A romance-eligible age offset: close to the player's age, never under 16. */

@@ -7,8 +7,9 @@
  *
  * Scenarios register themselves from src/story/*. The engine only knows the shapes.
  */
-import type { Rng } from './rng';
+import { Rng } from './rng';
 import { applyDeltas, clamp } from './stats';
+import { traitBonus } from './traits';
 import type { ArtSpec, Deltas, GameState, Relationship, SceneStart, SceneVars, StatKey } from './types';
 
 export interface Ctx {
@@ -86,7 +87,8 @@ export function gain(c: Ctx, d: Deltas) {
 
 /** Probability of passing a check of `stat` against difficulty `diff` (0..100 scale). */
 export function odds(c: Ctx, stat: StatKey, diff: number, bonus = 0): number {
-  const p = 1 / (1 + Math.exp(-(c.s.stats[stat] + bonus - diff) / 11));
+  // your physical and mental traits always count
+  const p = 1 / (1 + Math.exp(-(c.s.stats[stat] + traitBonus(c.s, stat) + bonus - diff) / 11));
   return clamp(p, 0.05, 0.95);
 }
 
@@ -98,7 +100,17 @@ export const STAT_LABEL: Record<StatKey, string> = {
   health: 'Health', sanity: 'Sanity', strength: 'Strength', smarts: 'Smarts', looks: 'Charm', resolve: 'Resolve',
 };
 
-export const hintFor = (stat: StatKey, diff: number, bonus = 0) => (c: Ctx) => `${STAT_LABEL[stat]} · ${Math.round(odds(c, stat, diff, bonus) * 100)}%`;
+/** Hooks the story layer installs: foresight (Future Devil) and scene echoes (contract marks). */
+export const hooks: { foresee?: (c: Ctx) => boolean; echo?: (c: Ctx) => string | undefined } = {};
+
+export const hintFor = (stat: StatKey, diff: number, bonus = 0) => (c: Ctx) => {
+  const p = odds(c, stat, diff, bonus);
+  const tb = traitBonus(c.s, stat);
+  let h = `${STAT_LABEL[stat]} · ${Math.round(p * 100)}%${tb ? ` (traits ${tb > 0 ? '+' : ''}${tb})` : ''}`;
+  // The Future Devil shows you how it goes: the next roll is fixed by the state, so this is true.
+  if (hooks.foresee?.(c)) h += new Rng(c.s.rng).next() < p ? ' · foreseen: success' : ' · foreseen: failure';
+  return h;
+};
 
 export function npcOf(c: Ctx): Relationship | undefined {
   return c.s.relationships.find((r) => r.id === c.vars.npc);

@@ -5,7 +5,7 @@
 import { BALANCE } from '../core/balance';
 import { combatPower, fightDetailed } from '../core/combat';
 import { canSign, cheaper, contractPower, harsher, rollPayment, signOffer } from '../core/contracts';
-import { devilFrom, setDevil } from '../core/devils';
+import { devilFrom, isCanon, setDevil } from '../core/devils';
 import { isEnemy } from '../core/people';
 import { Rng } from '../core/rng';
 import { check, gain, hintFor, num, odds, register, setVar, type Ctx, type Scenario } from '../core/story';
@@ -20,6 +20,9 @@ import { CANON_A } from './devils/canonA';
 import { CANON_B } from './devils/canonB';
 import { CANON_C } from './devils/canonC';
 import type { DevilStory, HuntOpt } from './devils/types';
+import { MARKS } from './marks';
+import { powerOptions } from './marksEngine';
+import { moodFor, playerMental, resonance } from '../core/traits';
 
 export const DEVIL_STORIES: Record<string, DevilStory> = Object.fromEntries(
   [...STREET_DEVILS, ...CITY_DEVILS, ...NIGHT_DEVILS, ...CALAMITY_DEVILS, ...CANON_A, ...CANON_B, ...CANON_C].map((d) => [d.key, d]),
@@ -41,9 +44,19 @@ const art = (c: Ctx, pose: Pose, extra: Partial<ArtSpec> = {}): ArtSpec => ({
   bg: story(c)?.lair ?? 'street_night',
   devil: String(c.vars.devil),
   pose,
-  actors: [{ id: 'player', mood: pose === 'dead' ? 'smirk' : pose === 'offer' ? 'neutral' : 'scared' }],
+  actors: [{ id: 'player', mood: pose === 'dead' ? 'smirk' : pose === 'offer' ? moodFor(playerMental(c.s)) : 'scared' }],
   ...extra,
 });
+
+// ---------------------------------------------------------------- temperament
+
+const temper = (c: Ctx) => MARKS[String(c.vars.devil)]?.temper;
+const res = (c: Ctx) => resonance(c.s, temper(c));
+/** Hint with resonance explained, e.g. "Resolve · 64% · your shy nature mirrors its own". */
+const resHint = (stat: StatKey, diff: (c: Ctx) => number) => (c: Ctx) => {
+  const r = res(c);
+  return `${hintFor(stat, diff(c), r.bonus)(c)}${r.why ? ` · ${r.why} (${r.bonus > 0 ? '+' : ''}${r.bonus})` : ''}`;
+};
 
 // ---------------------------------------------------------------- prices
 
@@ -106,12 +119,12 @@ const sighting: Scenario = {
         },
         {
           label: (c) => story(c).sighting.approach[0],
-          hint: (c) => hintFor('resolve', 25 + fear(c) * 0.5)(c),
+          hint: resHint('resolve', (c) => 25 + fear(c) * 0.5),
           show: (c) => c.s.age >= BALANCE.contracts.minAge,
           run: (c) => {
             const [, ok, bad] = story(c).sighting.approach;
-            if (check(c, 'resolve', 25 + fear(c) * 0.5)) {
-              return { text: `${ok}\n\nBecause you came to it, the devil offers you a better deal.`, art: art(c, 'offer'), chain: { scenario: 'contract', vars: { devil: c.vars.devil, discount: 1 } } };
+            if (check(c, 'resolve', 25 + fear(c) * 0.5, res(c).bonus)) {
+              return { text: `${ok}\n\nBecause you came to it, the devil offers you a better deal.`, art: art(c, 'offer'), chain: { scenario: 'contract', vars: { devil: c.vars.devil, discount: 1, ctx: 'sighting' } } };
             }
             gain(c, { stats: { health: -Math.round(3 + fear(c) * 0.15), sanity: -4 } });
             return { text: bad, art: art(c, 'attack', { fx: ['claws', 'blood'] }) };
@@ -133,8 +146,14 @@ const contract: Scenario = {
       text: (c) => {
         const st = story(c);
         const o = currentOffer(c);
-        const intro = c.vars.unprompted ? `${Name(c)} finds you when you are alone. It has been watching you.\n\n` : '';
-        return `${intro}${fill(c, st.voice.greet)}\n\nIt offers +${o.power} power. The price is ${paymentPhrase(o.payment)}.`;
+        const mk = MARKS[String(c.vars.devil)];
+        const intro = CONTEXT[String(c.vars.ctx ?? (c.vars.unprompted ? 'whisper' : ''))]?.(c) ?? '';
+        const r = res(c);
+        const temperLine = mk ? `\n\nIt seems ${mk.temper}.${r.why ? ` You sense ${r.why}.` : ''}` : '';
+        const sev = o.devil.fear >= 75 || isCanonKey(o.devil.id);
+        const burden = mk ? `\n\nIf you accept, ${mk.name.toLowerCase()} will follow you for as long as the contract lasts: ${mk.burden}${isCanonKey(o.devil.id) ? ' A canon devil\'s contract never ends, not even with your death.' : ''}` : '';
+        const heavy = sev ? '\n\nThis is a devil of terrible power. It will come back, again and again, to collect more than the price.' : '';
+        return `${intro}${fill(c, st.voice.greet)}${temperLine}\n\nIt offers its power. The price is ${paymentPhrase(o.payment)}.${burden}${heavy}`;
       },
       art: (c) => art(c, 'offer'),
       options: [
@@ -144,17 +163,22 @@ const contract: Scenario = {
           run: (c) => {
             const o = currentOffer(c);
             c.s = signOffer(c.s, o);
-            return { text: `${fill(c, story(c).voice.accept)}\n\nYou paid ${paymentPhrase(o.payment)}.`, art: art(c, 'offer', { fx: ['sparks'] }) };
+            if (c.vars.deathbed) gain(c, { stats: { health: 60 } });
+            const forgot = o.payment.kind === 'memories' ? c.s.relationships.find((r) => r.id === c.s.marks.find((m) => m.devil === o.devil.id)?.forgot) : undefined;
+            const forgotLine = forgot ? `\n\nAfterwards, you try to remember who you loved most in the world. There is a hole where a person used to be. Their name was ${forgot.family} ${forgot.given}, apparently. You do not know them now.` : '';
+            const lifeLine = o.payment.kind === 'lifespan' ? `\n\nYou feel the years go. From now on you will always know the age at which you die: ${c.s.lifespan}.` : '';
+            const partLine = o.payment.kind === 'bodyPart' ? `\n\nWhen it is over, your ${t('partName.' + o.payment.part)} is simply gone. The world will remind you every day.` : '';
+            return { text: `${fill(c, story(c).voice.accept)}\n\nYou paid ${paymentPhrase(o.payment)}.${forgotLine}${lifeLine}${partLine}${c.vars.deathbed ? '\n\nYour wounds close. You were dying. Now you are not.' : ''}`, art: art(c, 'offer', { fx: ['sparks'] }) };
           },
         },
         {
           label: 'Haggle over the price',
-          hint: (c) => hintFor('smarts', 15 + fear(c) * 0.6)(c),
+          hint: resHint('smarts', (c) => 15 + fear(c) * 0.6),
           show: (c) => !c.vars.haggled,
           run: (c) => {
             setVar(c, 'haggled', 1);
             const o = currentOffer(c);
-            if (check(c, 'smarts', 15 + fear(c) * 0.6)) {
+            if (check(c, 'smarts', 15 + fear(c) * 0.6, res(c).bonus)) {
               setVar(c, 'pay', JSON.stringify(cheaper(o.payment)));
               return { text: `${story(c).voice.haggleOk}\n\nNew price: ${paymentPhrase(cheaper(o.payment))}.`, next: 'offer' };
             }
@@ -180,8 +204,14 @@ const contract: Scenario = {
           },
         },
         {
-          label: 'Refuse',
+          label: (c) => (c.vars.forced ? 'Refuse the order' : 'Refuse'),
           run: (c) => {
+            if (c.vars.forced) {
+              c.s = setDevil(c.s, String(c.vars.devil), { offended: true });
+              c.s = { ...c.s, career: { ...c.s.career, performance: Math.max(0, c.s.career.performance - 45) } };
+              gain(c, { stats: { resolve: 3 }, notoriety: -3 });
+              return { title: 'Insubordination', text: 'You refuse. The officers exchange a look. Nobody says anything, but your name goes into a file, and the next promotion list does not include it.', art: { bg: 'bureau', actors: [{ id: 'player', mood: 'angry' }] } };
+            }
             c.s = setDevil(c.s, String(c.vars.devil), { offended: true });
             c.s = { ...c.s, offers: c.s.offers.filter((o) => o.devil.id !== c.vars.devil) };
             return { text: story(c).voice.refuse, art: art(c, 'hidden') };
@@ -200,6 +230,20 @@ function sacrificeTarget(c: Ctx) {
 // ---------------------------------------------------------------- hunt
 
 const STAGE_TITLES = ['Tracking', 'Confrontation', 'The killing blow'];
+
+/** How you came to be face to face with this devil, written into the contract scene. */
+const CONTEXT: Record<string, (c: Ctx) => string> = {
+  whisper: (c) => `${Name(c)} finds you when you are alone. It has been watching you for a long time.\n\n`,
+  sighting: () => 'You walked up to it on your own, and it noticed.\n\n',
+  ambush: () => 'It has you pinned. You begged, and it stopped to listen.\n\n',
+  massacre: (c) => `The bodies are still warm. ${Name(c)} stands among them, dripping, and you are the only one left standing. It looks at you as if you have just become interesting.\n\n`,
+  feeding: (c) => `You waited until ${name(c)} was sated. Now it is calm, almost sleepy, and willing to talk.\n\n`,
+  cornered: (c) => `You cut the chains the hunters bound it with. ${Name(c)} is grateful, in the way devils are.\n\n`,
+  ritual: () => 'The cultists are dead or fled. The summoning circle is still glowing, and what it called up is looking at you.\n\n',
+  captive: (c) => `The interrogation room smells of blood and disinfectant. ${Name(c)} hangs in chains, beaten and hungry. Behind you, two senior hunters wait with their arms folded. This is not a request.\n\n`,
+  deathbed: (c) => `You are dying. You can feel it. Through the haze, ${name(c)} sits on the edge of the hospital bed, patient as a nurse.\n\n`,
+};
+const isCanonKey = (k: string) => isCanon(k);
 const advOf = (c: Ctx) => num(c, 'adv') + (c.s.devils[String(c.vars.devil)]?.known ? 1 : 0);
 const diffOf = (c: Ctx, mod: number) => 18 + fear(c) * 0.55 + mod;
 const bonusOf = (c: Ctx, stat: StatKey) => (stat === 'smarts' && c.s.devils[String(c.vars.devil)]?.known ? 15 : 0);
@@ -232,20 +276,36 @@ function huntOption(i: number, j: number) {
       }
       const text = ok ? okText : badText;
       if (i < 2) return { text, art: art(c, ok ? 'hurt' : 'attack', ok ? { fx: ['slash', 'blood'] } : { fx: ['claws', 'blood', 'wound'] }), next: `s${i + 2}` };
-      // final stage: the fight itself, boosted by everything that came before
-      const r = fightDetailed(c.s, d, c.rng, 'hunt', advOf(c) * BALANCE.combat.sceneAdvantage, false);
-      c.s = r.state;
-      const st = story(c);
-      const outcome = r.won ? st.win : st.loss;
-      const lost = r.lostPart ? `\n\nYou lose your ${t('partName.' + r.lostPart)}.` : '';
-      return {
-        title: r.won ? `${Name(c)} is dead` : `${Name(c)} wins`,
-        text: `${text}\n\n${outcome}${lost}`,
-        art: art(c, r.won ? 'dead' : 'attack', { fx: r.won ? ['slash', 'blood_heavy'] : ['claws', 'blood_heavy', 'wound'], actors: [{ id: 'player', mood: r.won ? 'smirk' : 'scared' }] }),
-      };
+      return finishHunt(c, text);
     },
   };
 }
+
+/** The final fight, boosted by everything earned in the scene. */
+function finishHunt(c: Ctx, text: string) {
+  const d = devilOf(c);
+  const r = fightDetailed(c.s, d, c.rng, 'hunt', advOf(c) * BALANCE.combat.sceneAdvantage, false);
+  c.s = r.state;
+  const st = story(c);
+  const outcome = r.won ? st.win : st.loss;
+  const lost = r.lostPart ? `\n\nYou lose your ${t('partName.' + r.lostPart)}.` : '';
+  return {
+    title: r.won ? `${Name(c)} is dead` : `${Name(c)} wins`,
+    text: `${text}\n\n${outcome}${lost}`,
+    art: art(c, r.won ? 'dead' : 'attack', { fx: r.won ? ['slash', 'blood_heavy'] : ['claws', 'blood_heavy', 'wound'], actors: [{ id: 'player', mood: r.won ? 'smirk' : 'scared' }] }),
+  };
+}
+
+/** Calling on a contracted devil during a hunt. */
+const huntPowers = (i: number) =>
+  powerOptions(
+    (c, adv, text) => {
+      setVar(c, 'adv', num(c, 'adv') + adv);
+      if (i < 2) return { text, title: 'You call on your devil', art: art(c, 'hurt', { fx: ['sparks', 'blood'] }), next: `s${i + 2}` };
+      return finishHunt(c, text);
+    },
+    (c) => String(c.vars.devil),
+  );
 
 /** Rough win chance for the final stage if this option succeeds. */
 function winPreview(c: Ctx, stat: StatKey, mod: number): number {
@@ -270,7 +330,7 @@ const huntStage = (i: number) => ({
     return story(c).hunt[i].text + edge;
   },
   art: (c: Ctx) => ({ bg: story(c).hunt[i].bg, devil: String(c.vars.devil), pose: story(c).hunt[i].pose, actors: [{ id: 'player', mood: i === 0 ? 'neutral' : 'angry' }] }) as ArtSpec,
-  options: [0, 1, 2].map((j) => huntOption(i, j)),
+  options: [...[0, 1, 2].map((j) => huntOption(i, j)), ...huntPowers(i)],
 });
 
 const hunt: Scenario = { id: 'hunt', start: 's1', stages: { s1: huntStage(0), s2: huntStage(1), s3: huntStage(2) } };
@@ -283,9 +343,9 @@ function ambushDevil(c: Ctx): Devil {
   return devilFrom(d.id, f);
 }
 
-function ambushFight(c: Ctx, lead: string) {
+function ambushFight(c: Ctx, lead: string, bonus = 0) {
   const d = ambushDevil(c);
-  const r = fightDetailed(c.s, { ...d }, c.rng, 'ambush', 0, false);
+  const r = fightDetailed(c.s, { ...d }, c.rng, 'ambush', bonus, false);
   c.s = r.state;
   if (r.won) {
     // an ambush kill still kills the real devil
@@ -332,15 +392,16 @@ const ambush: Scenario = {
         },
         {
           label: 'Beg it for a deal',
-          hint: (c) => hintFor('resolve', 30 + fear(c) * 0.4)(c),
+          hint: resHint('resolve', (c) => 30 + fear(c) * 0.4),
           show: (c) => c.s.age >= BALANCE.contracts.minAge,
           run: (c) => {
-            if (check(c, 'resolve', 30 + fear(c) * 0.4)) {
-              return { title: 'It hesitates', text: `"Wait!" you shout. "I can give you something!" ${Name(c)} stops, curious. It wants to hear your offer.`, art: art(c, 'offer'), chain: { scenario: 'contract', vars: { devil: c.vars.devil, unprompted: 1 } } };
+            if (check(c, 'resolve', 30 + fear(c) * 0.4, res(c).bonus)) {
+              return { title: 'It hesitates', text: `"Wait!" you shout. "I can give you something!" ${Name(c)} stops, curious. It wants to hear your offer.`, art: art(c, 'offer'), chain: { scenario: 'contract', vars: { devil: c.vars.devil, ctx: 'ambush' } } };
             }
             return ambushFight(c, 'It does not care what you have to offer.');
           },
         },
+        ...powerOptions((c, adv, text) => ambushFight(c, text, adv * BALANCE.combat.sceneAdvantage), (c) => String(c.vars.devil)),
       ],
     },
   },

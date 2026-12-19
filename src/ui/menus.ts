@@ -16,7 +16,8 @@ import {
 } from '../core';
 import { t } from '../content/strings';
 import { CONCEPTS } from '../core/devils';
-import { DEVIL_STORIES } from '../story';
+import { DEVIL_STORIES, MARKS } from '../story';
+import { MENTAL_DESC, npcMental, npcPhysical, PHYSICAL_DESC, resonance } from '../core/traits';
 
 export type Tab = 'actions' | 'devils' | 'career' | 'people' | 'codex';
 export const TABS: Tab[] = ['actions', 'devils', 'career', 'people', 'codex'];
@@ -87,14 +88,15 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
       return items;
     }
     case 'devils': {
-      const items: MenuItem[] = [head('Contract offers')];
+      const items: MenuItem[] = [head('Rumours: devils you could track down')];
       s.offers.forEach((o, index) => {
         const c = canSign(s, o);
+        const r = resonance(s, MARKS[o.devil.id]?.temper);
         items.push({
           label: `${cap(t(o.devil.concept))} · fear ${o.devil.fear}`,
-          sub: `+${o.power} power · asks ${paymentLabel(o.payment)}${c.ok ? '' : ' · ' + t(c.reason ?? '')}`,
+          sub: `Temper: ${MARKS[o.devil.id]?.temper ?? 'unknown'}${r.why ? ` (${r.why}, ${r.bonus > 0 ? '+' : ''}${r.bonus})` : ''} · what it wants, you will learn when you face it${c.ok ? '' : ' · ' + t(c.reason ?? '')}`,
           disabled: !c.ok,
-          command: { type: 'negotiate', index },
+          command: { type: 'pursue', index },
           thumb: { kind: 'devil', key: o.devil.id },
           badge: isCanonKey(o.devil.id) ? 'LEGENDARY' : undefined,
           detail: DEVIL_STORIES[o.devil.id]?.epithet,
@@ -121,7 +123,7 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
         items.push({
           label: cap(t(c.concept)),
           sub: `+${c.power} power · paid ${paymentLabel(c.payment)} at age ${c.signedAge}`,
-          detail: isCanonKey(c.devilId) ? 'A canon devil. This contract is yours for good; it survives even your death.' : 'Ends if you die.',
+          detail: `${MARKS[c.devilId] ? `${MARKS[c.devilId].name}: ${MARKS[c.devilId].burden} ` : ''}${isCanonKey(c.devilId) ? 'Yours for good; it survives even your death.' : 'Ends if you die.'}`,
           disabled: true,
           thumb: { kind: 'devil', key: c.devilId },
           badge: isCanonKey(c.devilId) ? 'LEGENDARY · BOUND' : 'BOUND',
@@ -157,7 +159,7 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
         items.push({
           label: cap(t(c.key)),
           sub: `Fear ${rec.fear} · ${status}${rec.known ? ' · weakness known' : ''}${rec.offended ? ' · offended by you' : ''}`,
-          detail: DEVIL_STORIES[c.key]?.epithet,
+          detail: `${DEVIL_STORIES[c.key]?.epithet ?? ''}${MARKS[c.key] ? ` Temper: ${MARKS[c.key].temper}.` : ''}${rec.status === 'contracted' && MARKS[c.key] ? ` Its mark on you: ${MARKS[c.key].name}.` : ''}`,
           disabled: true,
           thumb: { kind: 'devil', key: c.key },
           badge: [c.canon ? 'LEGENDARY' : '', rec.status === 'contracted' ? 'BOUND' : rec.status === 'slain' ? 'SLAIN' : ''].filter(Boolean).join(' · ') || undefined,
@@ -179,15 +181,19 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
         const nm = r.family ? `${r.family} ${r.given}` : r.given;
         const reason = s.energy < 1 ? 'no energy' : inPrison(s) && r.role !== 'devil_companion' ? 'in prison' : '';
         const years = s.age - r.metAge;
+        const mental = npcMental(r);
+        const phys = r.role === 'devil_companion' ? [] : npcPhysical(r).map((p) => PHYSICAL_DESC[p]);
         items.push({
           label: nm,
-          sub: `${ROLE_LABEL[r.role]}${r.role === 'devil_companion' ? '' : ` · age ${npcAge(s, r)}`}${reason ? ' · ' + reason : ''}`,
-          detail: `${TRAIT_DESC[r.trait] ?? r.trait} ${r.role === 'parent' ? 'Family since birth.' : `Known ${years} year${years === 1 ? '' : 's'}.`}${r.intimate ? ' Intimate.' : ''}`,
+          sub: `${ROLE_LABEL[r.role]}${r.role === 'devil_companion' ? '' : ` · age ${npcAge(s, r)}`} · ${mental.join(', ')}${phys.length ? ` · ${phys.join(', ')}` : ''}${reason ? ' · ' + reason : ''}`,
+          detail: r.forgotten
+            ? 'You have no memory of this person. A contract took them from you.'
+            : `${MENTAL_DESC[r.trait] ?? TRAIT_DESC[r.trait] ?? r.trait} ${r.role === 'parent' ? 'Family since birth.' : `Known ${years} year${years === 1 ? '' : 's'}.`}${r.intimate ? ' Intimate.' : ''}${r.obedient ? ' Obeys you without question.' : ''}`,
           disabled: !!reason,
           command: { type: 'interact', id: r.id },
           thumb: { kind: 'person', id: r.id },
           bond: r.bond,
-          badge: r.role === 'spouse' ? 'MARRIED' : r.role === 'partner' ? 'DATING' : r.role === 'rival' ? 'RIVAL' : undefined,
+          badge: r.forgotten ? 'FORGOTTEN' : r.role === 'spouse' ? 'MARRIED' : r.role === 'partner' ? 'DATING' : r.role === 'rival' ? 'RIVAL' : undefined,
         });
       }
       if (!alive.length) items.push({ label: 'Nobody. Yet.', disabled: true });

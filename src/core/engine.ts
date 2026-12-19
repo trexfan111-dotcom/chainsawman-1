@@ -70,10 +70,11 @@ export function dispatch(state: GameState, cmd: Command): GameState {
     case 'action':
       s = runAction(state, cmd.id, rng);
       break;
-    case 'negotiate': {
+    case 'pursue': {
+      // You never just sign: tracking a rumour starts a story that may end in a contract.
       const offer = state.offers[cmd.index];
       const chk = canSign(state, offer);
-      s = chk.ok ? startScene(spend(state), { scenario: 'contract', vars: { devil: offer.devil.id } }) : addLog(state, { key: 'fail.contract', ref: chk.reason });
+      s = chk.ok ? startScene(spend(state), { scenario: 'pursuit', vars: { devil: offer.devil.id } }) : addLog(state, { key: 'fail.contract', ref: chk.reason });
       break;
     }
     case 'hunt': {

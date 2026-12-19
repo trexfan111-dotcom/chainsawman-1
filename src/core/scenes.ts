@@ -1,6 +1,6 @@
 import type { Rng } from './rng';
 import { addLog } from './stats';
-import { getScenario, txt, type Ctx, type Option } from './story';
+import { getScenario, hooks, txt, type Ctx, type Option } from './story';
 import type { ArtSpec, Deltas, GameState, SceneStart } from './types';
 
 /** Begin a scenario now, or queue it if one is already playing. */
@@ -41,7 +41,7 @@ export function sceneView(s: GameState, rng: Rng): SceneView | null {
   return {
     phase: 'choice',
     title: txt(c, stage.title),
-    text: txt(c, stage.text),
+    text: txt(c, stage.text) + (hooks.echo?.(c) ? `\n\n${hooks.echo(c)}` : ''),
     art: stage.art(c),
     options: visible(c, stage.options).map((o) => ({ label: txt(c, o.label), hint: o.hint?.(c) })),
     hasNext: true,

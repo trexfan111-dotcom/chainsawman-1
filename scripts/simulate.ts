@@ -63,6 +63,10 @@ function carefulScene(s: GameState, labels: string[], hints: string[]): number {
     return best;
   }
   if (sc === 'contract') return idx(labels, /Refuse/);
+  if (sc === 'pursuit' || sc === 'captive') return idx(labels, /Back away|Do as you are told|Ask around/, 0);
+  if (sc === 'deathbed') return idx(labels, /Call the person|Refuse/, 0);
+  if (sc === 'demand') return 0;
+  if (sc.startsWith('rogue')) return idx(labels, /Pay them|Talk|Back out|Ditch/, 0);
   if (sc === 'ambush') return idx(labels, /^Run/);
   if (sc === 'sighting') return 1;
   return idx(labels, /Spend time|Introduce|Listen|Say you feel|Calmly|Forgive|Yes!|Let it go|Run|Feed|Play|A fancy|Stay in/, 0);
@@ -94,6 +98,7 @@ const bots: Record<string, Bot> = {
         return ok ? idx(labels, /Accept/, idx(labels, /Refuse/)) : idx(labels, /Refuse/);
       }
       if (s.scene!.scenario === 'ambush') return 0;
+      if (s.scene!.scenario === 'pursuit') return 0;
       if (s.scene!.scenario === 'sighting') return 0;
       return carefulScene(s, labels, hints);
     },
@@ -109,7 +114,7 @@ const bots: Record<string, Bot> = {
           }
         }
         const oi = x.offers.findIndex((o) => canSign(x, o).ok && x.contracts.length < 2 && o.payment.kind !== 'bodyPart');
-        if (oi >= 0) return dispatch(x, { type: 'negotiate', index: oi });
+        if (oi >= 0) return dispatch(x, { type: 'pursue', index: oi });
         const ti = x.targets.findIndex((d) => canHunt(x, d).ok && winChance(x, d) > 0.55);
         if (ti >= 0 && x.stats.health > 50) return dispatch(x, { type: 'hunt', index: ti });
         return act(x, 'train');
@@ -126,7 +131,7 @@ const bots: Record<string, Bot> = {
           if (j !== x) return j;
         }
         const oi = x.offers.findIndex((o) => canSign(x, o).ok);
-        if (oi >= 0) return dispatch(x, { type: 'negotiate', index: oi });
+        if (oi >= 0) return dispatch(x, { type: 'pursue', index: oi });
         const ti = x.targets.findIndex((d) => canHunt(x, d).ok);
         if (ti >= 0) return dispatch(x, { type: 'hunt', index: ti });
         return act(x, 'train');

@@ -2,7 +2,7 @@ import { BALANCE } from './balance';
 import { isCanon, pickFreeDevil, setDevil } from './devils';
 import type { Rng } from './rng';
 import { addLog, applyDeltas, round1 } from './stats';
-import type { BodyPart, Contract, ContractOffer, GameState, Payment } from './types';
+import type { BodyPart, Contract, ContractOffer, GameState, Mark, Payment } from './types';
 import { BODY_PARTS } from './types';
 
 const C = BALANCE.contracts;
@@ -58,6 +58,12 @@ export function harsher(p: Payment): Payment {
   }
 }
 
+/** How heavily a contract weighs on your life: canon and high-fear devils weigh most. */
+export function markSeverity(key: string, fear: number): 1 | 2 | 3 {
+  if (isCanon(key) || fear >= 75) return 3;
+  return fear >= 40 ? 2 : 1;
+}
+
 export function contractPower(fear: number): number {
   return Math.round(C.powerBase + fear * C.powerPerFear);
 }
@@ -102,10 +108,11 @@ export function payImmediate(state: GameState, p: Payment): GameState {
     case 'bodyPart':
       return { ...losePart(state, p.part), flags: { ...state.flags, [`paid:${p.part}`]: true } };
     case 'memories': {
-      const s = applyDeltas(state, { stats: { smarts: -p.amount } }).state;
-      // forgetting people pulls every bond toward zero
-      const relationships = s.relationships.map((r) => ({ ...r, bond: r.bond > 0 ? Math.max(0, r.bond - p.amount) : Math.min(0, r.bond + p.amount) }));
-      return { ...s, relationships };
+      const s = applyDeltas(state, { stats: { smarts: -Math.round(p.amount / 2) } }).state;
+      // You do not lose "points": you lose a person. The one you love most is erased from you.
+      const target = [...s.relationships].filter((r) => r.alive && !r.forgotten && r.role !== 'devil_companion').sort((a, b) => b.bond - a.bond)[0];
+      const relationships = s.relationships.map((r) => (r.id === target?.id ? { ...r, forgotten: true, bond: 0 } : r.bond > 0 ? { ...r, bond: Math.max(0, r.bond - Math.round(p.amount / 2)) } : r));
+      return { ...s, relationships, flags: { ...s.flags, lastForgot: !!target }, counters: target ? { ...s.counters, forgotIdx: s.relationships.indexOf(target) } : s.counters };
     }
     case 'sanity':
       return applyDeltas(state, { stats: { sanity: -p.amount } }).state;
@@ -127,6 +134,17 @@ export function signOffer(state: GameState, offer: ContractOffer): GameState {
   };
   let s = payImmediate(state, offer.payment);
   s = setDevil(s, offer.devil.id, { status: 'contracted' });
+  // the contract leaves a mark that lingers for as long as it lasts
+  const forgotIdx = offer.payment.kind === 'memories' && s.flags.lastForgot ? s.counters.forgotIdx : undefined;
+  const mark: Mark = {
+    devil: offer.devil.id,
+    age: state.age,
+    severity: markSeverity(offer.devil.id, offer.devil.fear),
+    anger: 0,
+    forgot: forgotIdx !== undefined ? s.relationships[forgotIdx]?.id : undefined,
+    deathAge: offer.payment.kind === 'lifespan' ? s.lifespan : undefined,
+  };
+  s = { ...s, marks: [...s.marks.filter((m) => m.devil !== mark.devil), mark] };
   s = {
     ...s,
     contracts: [...s.contracts, contract],
@@ -149,7 +167,7 @@ export function releaseAll(state: GameState): GameState {
   let s = state;
   const kept = state.contracts.filter((c) => isCanon(c.devilId));
   for (const c of state.contracts) if (!isCanon(c.devilId)) s = setDevil(s, c.devilId, { status: 'free' });
-  return { ...s, contracts: kept };
+  return { ...s, contracts: kept, marks: s.marks.filter((m) => isCanon(m.devil)) };
 }
 
 export function totalContractPower(state: GameState): number {

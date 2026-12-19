@@ -64,6 +64,12 @@ best score kept in localStorage.
 - Portrait injury states, 6 new locations, heavier stylised blood.
 - Codex tab, people cards with trait, history and a labelled bond meter, stat condition words, a condition panel.
 
+## v5: traits, marks, story contracts
+- Derived physical and mental traits (no save data) that shift checks, resonate with devil temperaments, and drive portraits.
+- Contract marks: echoes, powers, demands, special rules for canon devils; memories erase a person, lifespan reveals your death age.
+- No direct signing: pursuit (4 situations), captive, deathbed, sighting, ambush and whisper paths.
+- Rogue hunters, heists, divisions and missions, experiences. Names unique within a life.
+
 ## Left out of v1
 - Multiple save slots, achievements, a cloud save.
 - Children and inheritance, a property market, escaping prison.

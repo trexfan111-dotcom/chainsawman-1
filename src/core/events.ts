@@ -2,8 +2,8 @@ import { BALANCE } from './balance';
 import { isHunter } from './careers';
 import { inPrison } from './combat';
 import { pickFreeDevil } from './devils';
-import { rollGender, rollName } from './names';
-import { byRole, canDate, companionDevil, isEnemy, partnerOf, romanceOffset } from './people';
+import { rollGender } from './names';
+import { byRole, canDate, companionDevil, isEnemy, partnerOf, romanceOffset, uniqueName } from './people';
 import type { Rng } from './rng';
 import { startScene } from './scenes';
 import { addLog, applyAndLog, applyDeltas } from './stats';
@@ -33,7 +33,7 @@ const free = (s: GameState) => !inPrison(s);
 /** A stranger described only by scene vars until the player decides to keep them around. */
 function strangerVars(s: GameState, rng: Rng, romance: boolean) {
   const gender = rollGender(rng);
-  const name = rollName(rng, gender);
+  const name = uniqueName(s, rng, gender);
   return {
     sgiven: name.given,
     sfamily: name.family,
@@ -69,7 +69,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     key: 'scene.whisper', minAge: 16, maxAge: 90, weight: 2.5,
     when: (s) => free(s) && s.offers.length > 0,
-    scene: (s, rng) => [{ scenario: 'contract', vars: { devil: rng.pick(s.offers).devil.id, unprompted: 1 } }, s],
+    scene: (s, rng) => [{ scenario: 'contract', vars: { devil: rng.pick(s.offers).devil.id, ctx: 'whisper' } }, s],
   },
   { key: 'event.nightmares', minAge: 6, maxAge: 120, weight: 5, when: (s) => s.stats.sanity < 45, deltas: (_s, r) => ({ stats: { sanity: -r.int(3, 7), health: -2 } }) },
   {
@@ -133,6 +133,49 @@ export const EVENTS: readonly EventDef[] = [
     when: (s) => s.relationships.some((r) => isEnemy(r) && r.bond <= -60),
     scene: (s, rng) => [{ scenario: 'rel.rival_attack', vars: { npc: pickId(rng, s.relationships.filter((r) => isEnemy(r) && r.bond <= -60).map((r) => r.id)) } }, s],
   },
+
+  // ---------- contracts that come to you ----------
+  {
+    key: 'scene.demand', minAge: 16, maxAge: 120,
+    weight: (s) => s.marks.reduce((w, m) => w + m.severity * m.severity * 0.7 * (1 + m.anger * 0.5), 0),
+    when: (s) => s.marks.length > 0,
+    scene: (s, rng) => {
+      const m = rng.weighted(s.marks, (x) => x.severity * (1 + x.anger));
+      return [m ? { scenario: 'demand', vars: { devil: m.devil } } : null, s];
+    },
+  },
+  {
+    key: 'scene.captive', minAge: 18, maxAge: 70, weight: 2.5,
+    when: (s) => s.career.track === 'hunter_public' && !inPrison(s),
+    scene: devilScene('captive', 0.3),
+  },
+  {
+    key: 'scene.deathbed', minAge: 14, maxAge: 120, weight: 6,
+    when: (s) => s.stats.health < 22 && !s.flags.deathbedThisYear,
+    scene: devilScene('deathbed', 0.2),
+  },
+
+  // ---------- rogues, divisions, experiences ----------
+  {
+    key: 'scene.rogue_ambush', minAge: 16, maxAge: 90,
+    weight: (s) => (s.contracts.length || s.species !== 'human' ? 2 : 0.6) * (s.marks.some((m) => m.devil === 'fear.gun') ? 3 : 1),
+    when: free,
+    scene: (s) => [{ scenario: 'rogue.ambush', vars: {} }, s],
+  },
+  { key: 'scene.heist', minAge: 17, maxAge: 70, weight: 3, when: (s) => !!s.flags.rogue && free(s), scene: (s) => [{ scenario: 'rogue.heist', vars: {} }, s] },
+  {
+    key: 'scene.division_assign', minAge: 18, maxAge: 70, weight: 8,
+    when: (s) => s.career.track === 'hunter_public' && !s.flags.div_first && !s.flags.div_fourth && !s.flags.div_intel,
+    scene: (s) => [{ scenario: 'division.assign', vars: {} }, s],
+  },
+  {
+    key: 'scene.mission', minAge: 18, maxAge: 70, weight: 4,
+    when: (s) => s.career.track === 'hunter_public' && !!(s.flags.div_first || s.flags.div_fourth || s.flags.div_intel),
+    scene: (s) => [{ scenario: 'division.mission', vars: {} }, s],
+  },
+  { key: 'scene.first_kill', minAge: 10, maxAge: 120, weight: 10, when: (s) => s.devilsSlain >= 1 && !s.flags.firstKillDone, scene: (s) => [{ scenario: 'exp.first_kill', vars: {} }, { ...s, flags: { ...s.flags, firstKillDone: true } }] },
+  { key: 'scene.near_death', minAge: 10, maxAge: 120, weight: 4, when: (s) => s.stats.health < 30, scene: (s) => [{ scenario: 'exp.near_death', vars: {} }, s] },
+  { key: 'scene.academy', minAge: 15, maxAge: 18, weight: 4, when: (s) => s.stats.strength >= 30 && !s.flags.scouted && !s.flags.examTaken, scene: (s) => [{ scenario: 'exp.academy', vars: {} }, { ...s, flags: { ...s.flags, examTaken: true } }] },
 
   // ---------- money ----------
   { key: 'event.found_money', minAge: 6, maxAge: 120, weight: 3, deltas: (_s, r) => ({ money: r.int(50, 800) }) },

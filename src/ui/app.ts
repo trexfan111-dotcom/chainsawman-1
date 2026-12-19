@@ -20,6 +20,8 @@ import { devilSvg, DEVIL_HUE } from '../art/devilArt';
 import { portraitSvg } from '../art/portrait';
 import { playerLook, sceneSvg } from '../art/scene';
 import { artFor } from '../content/art';
+import { MENTAL_DESC, npcMental, npcPhysical, PHYSICAL_DESC, playerMental, playerPhysical } from '../core/traits';
+import { MARKS } from '../story';
 import { isCardWorthy, narrate } from '../content/narrative';
 import { t } from '../content/strings';
 import { play, setMuted, type Sfx } from '../platform/audio';
@@ -138,7 +140,7 @@ export class App {
     if (fresh.some((k) => k.endsWith('.loss'))) return 'hurt';
     if (fresh.some((k) => k.endsWith('.win'))) return 'win';
     if (fresh.includes('contract.signed')) return 'contract';
-    if (cmd.type === 'hunt' || cmd.type === 'negotiate') return 'contract';
+    if (cmd.type === 'hunt' || cmd.type === 'pursue') return 'contract';
     return cmd.type === 'ageUp' ? 'ageUp' : 'click';
   }
 
@@ -300,7 +302,9 @@ export class App {
     if (r.role === 'devil_companion') return `<svg class="thumb" viewBox="0 0 60 60"><circle cx="30" cy="34" r="20" fill="hsl(${r.look % 360} 55% 45%)"/><path d="M14 24 L10 6 L22 20 Z M46 24 L50 6 L38 20 Z" fill="hsl(${r.look % 360} 55% 35%)"/><circle cx="23" cy="32" r="4" fill="#fff"/><circle cx="37" cy="32" r="4" fill="#fff"/><circle cx="24" cy="33" r="2" fill="#000"/><circle cx="38" cy="33" r="2" fill="#000"/></svg>`;
     const age = s.age + r.ageOffset;
     const mood = !r.alive ? 'dead' : r.bond >= 70 ? 'love' : r.bond >= 25 ? 'happy' : r.bond <= -50 ? 'angry' : r.bond < 0 ? 'smirk' : 'neutral';
-    return portraitSvg({ look: r.look, gender: r.gender, mood, age, outfit: age < 18 ? 'uniform' : r.role === 'parent' ? 'kimono' : undefined }, 'thumb');
+    const mental = npcMental(r);
+    const m2 = mood === 'neutral' && mental.includes('shy') ? 'shy' : mood;
+    return portraitSvg({ look: r.look, gender: r.gender, mood: m2, age, outfit: age < 18 ? 'uniform' : r.role === 'parent' ? 'kimono' : undefined, physical: npcPhysical(r), mental }, 'thumb');
   }
 
   private gameHtml(): string {
@@ -319,10 +323,11 @@ export class App {
 
     return `
       <header class="top">
-        ${portraitSvg({ look: pl.look, gender: pl.gender, mood: s.stats.sanity < 25 ? 'scared' : s.stats.health < 30 ? 'sad' : 'neutral', outfit: pl.outfit, age: s.age, species: s.species, injury: pl.injury }, 'me')}
+        ${portraitSvg({ look: pl.look, gender: pl.gender, mood: s.stats.sanity < 25 ? 'scared' : s.stats.health < 30 ? 'sad' : pl.mental?.includes('shy') ? 'shy' : 'neutral', outfit: pl.outfit, age: s.age, species: s.species, injury: pl.injury, physical: pl.physical, mental: pl.mental }, 'me')}
         <div class="age"><small>AGE</small><b>${s.age}</b><small>${lifeStage(s.age)}</small></div>
         <div class="meta">
           <div class="name">${esc(s.family)} ${esc(s.given)}</div>
+          <div class="traits">${playerMental(s).map((m) => `<span class="trait m" title="${esc(MENTAL_DESC[m])}">${m}</span>`).join('')}${playerPhysical(s).map((p) => `<span class="trait p">${esc(PHYSICAL_DESC[p])}</span>`).join('')}</div>
           <div><span class="tag sp-${s.species}">${t('species.' + s.species)}</span> <span class="money">${money(s.money)}</span></div>
           <div class="energy" aria-label="energy">${energy}</div>
         </div>
@@ -379,8 +384,12 @@ export class App {
     if (inPrison(s)) notes.push(`Imprisoned until age ${s.prisonUntil}.`);
     if (s.flags.criminalRecord) notes.push('Criminal record.');
     if ((s.counters.murders ?? 0) > 0) notes.push(`Blood on your hands: ${s.counters.murders}.`);
-    const canon = s.contracts.filter((c) => /fear\.(control|war|chainsaw|gun|darkness|death|famine|future|fox|ghost|angel|curse)$/.test(c.devilId));
-    if (canon.length) notes.push(`Legendary contracts: ${canon.map((c) => t(c.concept)).join(', ')}.`);
+    for (const m of s.marks) {
+      const mk = MARKS[m.devil];
+      if (mk) notes.push(`${mk.name} (${t(m.devil)}): ${mk.burden}${m.anger ? ` It is angry with you (${m.anger}).` : ''}`);
+      if (m.deathAge !== undefined) notes.push(`You know you will die at ${m.deathAge}.`);
+      if (m.forgot) notes.push(`You no longer remember ${this.nameOf(m.forgot)}.`);
+    }
     if (s.contracts.length > 2) notes.push(`Contract strain: ${s.contracts.length} devils pulling at your mind.`);
     if (!notes.length) return '';
     return `<div class="condition"><h3>Condition</h3>${notes.map((n) => `<p>${esc(n)}</p>`).join('')}</div>`;
