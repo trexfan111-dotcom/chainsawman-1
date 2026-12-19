@@ -120,6 +120,28 @@ export interface Relationship {
   obedient?: boolean;
 }
 
+/** Body zones for the injury diagram. */
+export type Zone = 'head' | 'torso' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
+export type WoundKind = 'cut' | 'bruise' | 'fracture' | 'burn' | 'bite' | 'stab' | 'concussion' | 'puncture';
+
+/** A wound that heals over time. Severity 1 (light) to 3 (critical). */
+export interface Wound {
+  zone: Zone;
+  kind: WoundKind;
+  severity: 1 | 2 | 3;
+  age: number; // when you got it
+  cause: string; // short text: 'the Hound Devil', 'a rival's knife'
+}
+
+/** A multi-year story arc in progress. */
+export interface ArcState {
+  id: string;
+  chapter: number;
+  nextAge: number;
+  vars: SceneVars;
+  done?: boolean;
+}
+
 export interface Deltas {
   stats?: Partial<Stats>;
   money?: number;
@@ -212,6 +234,8 @@ export interface GameState {
   sceneQueue: SceneStart[];
   prisonUntil?: number;
   marks: Mark[];
+  wounds: Wound[];
+  arcs: ArcState[];
 }
 
 export type Command =

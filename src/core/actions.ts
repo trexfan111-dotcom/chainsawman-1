@@ -49,7 +49,7 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     id: 'rest',
     minAge: 0,
     energy: 1,
-    run: (s, rng) => applyAndLog(s, 'action.rest', { stats: { health: range(rng, A.rest.health), sanity: range(rng, A.rest.sanity) } }),
+    run: (s, rng) => applyAndLog(bump(s, `rested${s.age}`), 'action.rest', { stats: { health: range(rng, A.rest.health), sanity: range(rng, A.rest.sanity) } }),
   },
   therapy: {
     id: 'therapy',

@@ -5,6 +5,7 @@
  * personalities it resonates with.
  */
 import type { MentalTrait } from '../core/types';
+import { MINOR_MARKS } from './devils/minor';
 
 export interface MarkStory {
   temper: MentalTrait;
@@ -16,6 +17,7 @@ export interface MarkStory {
 }
 
 export const MARKS: Record<string, MarkStory> = {
+  ...MINOR_MARKS,
   // ---------------- original devils ----------------
   'fear.vending': {
     temper: 'cunning', name: 'The Coin Debt',

@@ -1,10 +1,11 @@
 import { BALANCE } from './balance';
 import { isHunter, trackDef } from './careers';
 import { losePart, totalContractPower } from './contracts';
-import { isCanon, setDevil } from './devils';
+import { setDevil } from './devils';
 import type { Rng } from './rng';
 import { addLog, applyAndLog, bump, round1 } from './stats';
 import type { BodyPart, Devil, GameState } from './types';
+import { addWound } from './wounds';
 import { BODY_PARTS } from './types';
 
 const K = BALANCE.combat;
@@ -80,8 +81,9 @@ export function fightDetailed(state: GameState, devil: Devil, rng: Rng, source: 
       devil.concept,
     );
     s = { ...s, devilsSlain: s.devilsSlain + 1, fearSlain: s.fearSlain + devil.fear };
+    s = addWound(s, rng, dmg - heal, devil.concept, devil.concept === 'fear.ember' ? 'fire' : 'devil');
     // dead devils stay dead until reborn years later
-    s = setDevil(s, devil.id, { status: 'slain', returnsAt: isCanon(devil.id) ? undefined : s.age + rng.int(8, 20), fear: devil.fear });
+    s = setDevil(s, devil.id, { status: 'slain', fear: devil.fear }); // every devil exists once; dead is dead
     s = { ...s, targets: s.targets.filter((d) => d.id !== devil.id), offers: s.offers.filter((o) => o.devil.id !== devil.id) };
     if (t && source === 'hunt') s = { ...s, career: { ...s.career, performance: Math.min(100, s.career.performance + 12 + devil.fear / 8) } };
     return { state: s, won: true };
@@ -93,6 +95,7 @@ export function fightDetailed(state: GameState, devil: Devil, rng: Rng, source: 
   const scale = source === 'ambush' ? K.ambushDamageScale : 1;
   const dmg = round1(devil.power * K.lossDamagePerPower * scale * (0.6 + rng.next() * 0.8));
   s = applyAndLog(s, `${source}.loss`, { stats: { health: -dmg, sanity: round1(-devil.fear * K.sanityCostPerFear * 2) } }, devil.concept);
+  s = addWound(s, rng, dmg, devil.concept, devil.concept === 'fear.ember' ? 'fire' : 'devil');
   let lostPart: BodyPart | undefined;
   if (rng.chance(K.lossLimbChance)) {
     const have = BODY_PARTS.filter((b) => s.bodyParts[b] && b !== 'taste' && b !== 'hearing');

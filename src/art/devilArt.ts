@@ -3,6 +3,10 @@
  * canvas, centred near x=160 with feet on y≈172. Poses are applied by `devilSvg`.
  */
 import type { Pose } from '../core/types';
+import { MINOR_DEVILS } from '../story/devils/roster2';
+import { minorDevilSvg } from './minorArt';
+
+const MINOR = new Map(MINOR_DEVILS.map((d) => [d.key, d]));
 
 type Draw = (a: string, dead: boolean) => string;
 
@@ -212,6 +216,8 @@ const DEVILS: Record<string, Draw> = {
 /** A devil in a pose, as SVG markup (no wrapper). */
 export function devilSvg(key: string, pose: Pose = 'idle'): string {
   if (CENSORED.has(key)) return censored(key, pose);
+  const minor = MINOR.get(key);
+  if (minor) return minorDevilSvg(minor, pose);
   const draw = DEVILS[key];
   if (!draw) return '';
   const accent = `hsl(${DEVIL_HUE[key] ?? 0} 85% 60%)`;
@@ -233,4 +239,5 @@ export function devilSvg(key: string, pose: Pose = 'idle'): string {
   }
 }
 
-export const DEVIL_KEYS = [...Object.keys(DEVILS), ...CENSORED];
+export const DEVIL_KEYS = [...Object.keys(DEVILS), ...CENSORED, ...MINOR.keys()];
+for (const d of MINOR_DEVILS) DEVIL_HUE[d.key] = d.hue;

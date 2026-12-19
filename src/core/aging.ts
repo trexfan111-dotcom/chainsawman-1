@@ -3,7 +3,9 @@ import { careerYear, isHunter } from './careers';
 import { generateOffers, yearlyTithe } from './contracts';
 import { pickFreeDevil, rebirths } from './devils';
 import { rollEvents } from './events';
+import { storyYear } from './arcs';
 import { relationshipsYear } from './people';
+import { healWounds } from './wounds';
 import type { Rng } from './rng';
 import { addLog, applyAndLog, applyDeltas, lifeStage, maxEnergy, round1 } from './stats';
 import type { Deltas, Devil, GameState, LimbPart } from './types';
@@ -88,9 +90,11 @@ export function ageUp(state: GameState, rng: Rng): GameState {
   s = prisonYear(s);
   s = careerYear(s, rng);
   s = relationshipsYear(s, rng);
+  s = healWounds(s, s.counters[`rested${state.age}`] ? 1 : 0);
   s = rebirths(s, rng);
   s = refreshEncounters(s, rng);
   if (s.stats.health > 0) s = rollEvents(s, rng);
+  if (s.stats.health > 0) s = storyYear(s, rng);
   s = { ...s, energy: maxEnergy(s.age), stats: { ...s.stats, health: round1(s.stats.health) } };
   return s;
 }

@@ -1,0 +1,85 @@
+/**
+ * Story arcs: multi-year eventlines. An arc has chapters (scenarios) that unfold over
+ * the years; choices write arc vars that later chapters read. Vignettes are short,
+ * frequent everyday scenes. Both register from the story layer.
+ */
+import type { Rng } from './rng';
+import { startScene } from './scenes';
+import type { ArcState, GameState, SceneVars } from './types';
+
+export interface ArcDef {
+  id: string;
+  title: string;
+  minAge: number;
+  maxAge: number;
+  weight: number;
+  when?: (s: GameState) => boolean;
+  /** Prepare the arc (e.g. create its companion). Returns state and initial vars. */
+  start: (s: GameState, rng: Rng) => [GameState, SceneVars] | null;
+  /** Scenario ids, in order. */
+  chapters: string[];
+  /** Years between chapters. */
+  gap: [number, number];
+}
+
+export interface VignetteDef {
+  id: string; // scenario id
+  minAge: number;
+  maxAge: number;
+  weight: number;
+  when?: (s: GameState) => boolean;
+}
+
+const ARCS: Record<string, ArcDef> = {};
+const VIGNETTES: VignetteDef[] = [];
+export const registerArc = (...a: ArcDef[]) => a.forEach((x) => (ARCS[x.id] = x));
+export const registerVignette = (...v: VignetteDef[]) => VIGNETTES.push(...v);
+export const arcDefs = () => Object.values(ARCS);
+export const getArc = (id: string) => ARCS[id];
+export const vignetteDefs = () => VIGNETTES;
+
+export const ARC_TUNING = { maxActive: 2, startChance: 0.35, vignetteChance: 0.8 };
+
+/** Yearly: advance active arcs, maybe start a new one, maybe play a vignette. */
+export function storyYear(state: GameState, rng: Rng): GameState {
+  let s = state;
+  if (s.prisonUntil !== undefined && s.age < s.prisonUntil) return s;
+  // advance arcs whose next chapter is due
+  for (const a of s.arcs) {
+    if (a.done || s.age < a.nextAge) continue;
+    const def = ARCS[a.id];
+    const companionGone = a.vars.npc && !s.relationships.find((r) => r.id === a.vars.npc && r.alive);
+    if (!def || a.chapter >= def.chapters.length || companionGone) {
+      s = patchArc(s, a.id, { done: true });
+      continue;
+    }
+    s = startScene(s, { scenario: def.chapters[a.chapter], vars: { ...a.vars, arc: a.id } });
+    s = patchArc(s, a.id, { chapter: a.chapter + 1, nextAge: s.age + rng.int(def.gap[0], def.gap[1]) });
+  }
+  // start a new arc
+  const active = s.arcs.filter((a) => !a.done).length;
+  if (active < ARC_TUNING.maxActive && rng.chance(ARC_TUNING.startChance)) {
+    const pool = arcDefs().filter((d) => s.age >= d.minAge && s.age <= d.maxAge && !s.arcs.some((a) => a.id === d.id) && (!d.when || d.when(s)));
+    const def = rng.weighted(pool, (d) => d.weight);
+    if (def) {
+      const started = def.start(s, rng);
+      if (started) {
+        const [s2, vars] = started;
+        const arc: ArcState = { id: def.id, chapter: 1, nextAge: s2.age + rng.int(def.gap[0], def.gap[1]), vars };
+        s = startScene({ ...s2, arcs: [...s2.arcs, arc] }, { scenario: def.chapters[0], vars: { ...vars, arc: def.id } });
+      }
+    }
+  }
+  // an everyday vignette
+  if (s.age >= 5 && rng.chance(ARC_TUNING.vignetteChance)) {
+    const recent = (id: string) => (s.counters[`vig:${id}`] ?? -99) > s.age - 6;
+    const pool = VIGNETTES.filter((v) => s.age >= v.minAge && s.age <= v.maxAge && !recent(v.id) && (!v.when || v.when(s)));
+    const v = rng.weighted(pool, (x) => x.weight);
+    if (v) s = startScene({ ...s, counters: { ...s.counters, [`vig:${v.id}`]: s.age } }, { scenario: v.id, vars: {} });
+  }
+  return s;
+}
+
+export function patchArc(s: GameState, id: string, patch: Partial<ArcState>): GameState {
+  return { ...s, arcs: s.arcs.map((a) => (a.id === id ? { ...a, ...patch } : a)) };
+}

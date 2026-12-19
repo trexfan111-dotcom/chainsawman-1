@@ -22,6 +22,7 @@ import { playerLook, sceneSvg } from '../art/scene';
 import { artFor } from '../content/art';
 import { MENTAL_DESC, npcMental, npcPhysical, PHYSICAL_DESC, playerMental, playerPhysical } from '../core/traits';
 import { MARKS } from '../story';
+import { healthPanel } from './healthPanel';
 import { isCardWorthy, narrate } from '../content/narrative';
 import { t } from '../content/strings';
 import { play, setMuted, type Sfx } from '../platform/audio';
@@ -317,7 +318,6 @@ export class App {
       const cls = v < 25 ? 'low' : v < 50 ? 'mid' : 'hi';
       return `<div class="bar ${cls}" data-stat="${k}" title="${esc(STAT_HELP[k])}"><span>${t('stat.' + k)}<i>${statWord(k, v)}</i></span><div><b style="width:${v}%"></b>${[25, 50, 75].map((x) => `<u style="left:${x}%"></u>`).join('')}</div><em>${Math.round(v)}</em></div>`;
     }).join('');
-    const body = BODY_PARTS.map((p) => `<div class="part ${s.bodyParts[p] ? '' : 'gone'}" title="${t('part.' + p)}">${t('part.' + p)}</div>`).join('');
     const career = inPrison(s) ? `In prison until ${s.prisonUntil}` : s.career.track === 'none' ? t('track.none') : `${t('track.' + s.career.track)} · ${s.career.rank + 1} · perf ${Math.round(s.career.performance)}`;
     const pl = playerLook(s);
 
@@ -346,7 +346,7 @@ export class App {
             <div><small>Edu</small><b>${t('edu.' + s.education)}</b></div>
           </div>
           <div class="career"><small>${esc(career)}${salary(s) ? ' · ' + money(salary(s)) + '/yr' : ''}</small></div>
-          <div class="body">${body}</div>
+          ${healthPanel(s)}
           ${this.conditionHtml(s)}
         </section>
         <section class="panel menu">

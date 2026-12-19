@@ -255,7 +255,14 @@ const demand: Scenario = {
         return `${story.demand.text}\n\n${story.name}: ${story.burden}${anger}`;
       },
       art: (c) => demandArt(c),
-      options: [...[0, 1].map((i) => ({
+      options: [
+        {
+          label: 'Let it go',
+          show: (c: Ctx) => !markOf(c, String(c.vars.devil)),
+          run: () => ({ title: 'It fades', text: 'The presence fades before it can speak. Whatever you owed it, you no longer do.' }),
+        },
+        ...[0, 1].map((i) => ({
+        show: (c: Ctx) => !!markOf(c, String(c.vars.devil)),
         label: (c: Ctx) => {
           const opts = CUSTOM[String(c.vars.devil)] ?? genericDemand;
           const o = opts[i];

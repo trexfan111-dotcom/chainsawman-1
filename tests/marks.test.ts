@@ -184,3 +184,12 @@ describe('fuzzing new scenarios', () => {
     });
   }
 });
+
+describe('stale demands', () => {
+  it('a demand whose contract has ended fades instead of crashing', () => {
+    const s = startScene(adult(), { scenario: 'demand', vars: { devil: 'fear.hounds' } });
+    const v = sceneView(s, new Rng(1))!;
+    assert.deepEqual(v.options.map((o) => o.label), ['Let it go']);
+    assert.equal(play(s, 0).scene, null);
+  });
+});

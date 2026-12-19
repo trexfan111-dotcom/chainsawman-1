@@ -2,6 +2,7 @@ import { BALANCE } from './balance';
 import type { Rng } from './rng';
 import { clamp } from './stats';
 import type { Devil, DevilRecord, GameState } from './types';
+import { MINOR_DEVILS } from '../story/devils/roster2';
 
 /**
  * The roster: every devil is a unique individual born from one fear. Its record in
@@ -33,6 +34,9 @@ export const CONCEPTS: readonly Concept[] = [
   { key: 'fear.air_raid', fear: [74, 94], weight: 1.2 },
   { key: 'fear.grave', fear: [84, 100], weight: 0.5 },
   { key: 'fear.blackout', fear: [86, 100], weight: 0.4 },
+
+  // ---- fifty more unique minor devils ----
+  ...MINOR_DEVILS.map((d) => ({ key: d.key, fear: d.fear, weight: d.weight })),
 
   // ---- canon devils (never drawn; censored in art) ----
   { key: 'fear.fox', fear: [45, 65], weight: 3, canon: true },
@@ -103,8 +107,11 @@ export function generateDevil(rng: Rng, _id: string, bias = 0): Devil {
   return devilFrom(c.key, Math.round(clamp(rng.int(c.fear[0], c.fear[1]), 1, 100)));
 }
 
-/** Slain devils are reborn after a while (fear re-rolled). */
-export function rebirths(state: GameState, rng: Rng): GameState {
+/** Every devil exists exactly once per world: slain devils are never reborn. Kept as a no-op hook. */
+export function rebirths(state: GameState, _rng: Rng): GameState {
+  return state;
+}
+export function rebirthsLegacy(state: GameState, rng: Rng): GameState {
   let s = state;
   for (const [key, rec] of Object.entries(state.devils)) {
     if (isCanon(key)) continue; // canon devils do not come back in this lifetime

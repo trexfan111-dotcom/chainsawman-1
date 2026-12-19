@@ -10,6 +10,7 @@
 import { Rng } from './rng';
 import { applyDeltas, clamp } from './stats';
 import { traitBonus } from './traits';
+import { woundPenalty } from './wounds';
 import type { ArtSpec, Deltas, GameState, Relationship, SceneStart, SceneVars, StatKey } from './types';
 
 export interface Ctx {
@@ -88,7 +89,7 @@ export function gain(c: Ctx, d: Deltas) {
 /** Probability of passing a check of `stat` against difficulty `diff` (0..100 scale). */
 export function odds(c: Ctx, stat: StatKey, diff: number, bonus = 0): number {
   // your physical and mental traits always count
-  const p = 1 / (1 + Math.exp(-(c.s.stats[stat] + traitBonus(c.s, stat) + bonus - diff) / 11));
+  const p = 1 / (1 + Math.exp(-(c.s.stats[stat] + traitBonus(c.s, stat) - woundPenalty(c.s, stat) + bonus - diff) / 11));
   return clamp(p, 0.05, 0.95);
 }
 
@@ -126,6 +127,17 @@ export function bondNpc(c: Ctx, by: number) {
 }
 
 export const num = (c: Ctx, k: string) => Number(c.vars[k] ?? 0);
+
+/** Arc memory: read/write vars that persist between an arc's chapters. */
+export function arcGet(c: Ctx, k: string): string | number | undefined {
+  return c.s.arcs.find((a) => a.id === c.vars.arc)?.vars[k];
+}
+export function arcSet(c: Ctx, k: string, v: string | number) {
+  c.s = { ...c.s, arcs: c.s.arcs.map((a) => (a.id === c.vars.arc ? { ...a, vars: { ...a.vars, [k]: v } } : a)) };
+}
+export function arcEnd(c: Ctx) {
+  c.s = { ...c.s, arcs: c.s.arcs.map((a) => (a.id === c.vars.arc ? { ...a, done: true } : a)) };
+}
 export const setVar = (c: Ctx, k: string, v: string | number) => {
   c.vars = { ...c.vars, [k]: v };
 };

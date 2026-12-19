@@ -122,6 +122,19 @@ export const BACKGROUNDS: Record<string, () => string> = {
     '<circle cx="160" cy="40" r="22" fill="#ff3a1a" opacity=".5"/><rect y="160" width="320" height="20" fill="#120000"/>',
   street_day: () => sky('#7fb6e8', '#d6ecff', 'sd') + skyline(71, 140, '#7a8899', true, '#cfe7ff') +
     '<rect y="140" width="320" height="40" fill="#5b5f66"/><path d="M0 160 L320 160" stroke="#f4f4f4" stroke-width="2" stroke-dasharray="14 10"/>' + Array.from({ length: 6 }, (_, i) => `<rect x="${30 + i * 50}" y="140" width="20" height="6" fill="#fff"/>`).join(''),
+  karaoke: () => '<rect width="320" height="180" fill="#1a0f2e"/>' + Array.from({ length: 8 }, (_, i) => `<circle cx="${20 + i * 40}" cy="20" r="6" fill="${['#ff4fd8', '#4fd8ff', '#ffe14f', '#8aff4f'][i % 4]}" opacity=".8"/><path d="M${20 + i * 40} 26 L${10 + i * 40} 180 L${30 + i * 40} 180 Z" fill="${['#ff4fd8', '#4fd8ff', '#ffe14f', '#8aff4f'][i % 4]}" opacity=".06"/>`).join('') +
+    '<rect x="100" y="30" width="120" height="70" rx="4" fill="#0a0a14" stroke="#4fd8ff" stroke-width="2"/><text x="160" y="72" text-anchor="middle" font-family="monospace" font-size="10" fill="#ffe14f">♪ ~ ♪ ~ ♪</text><rect y="130" width="320" height="50" fill="#2a1a3e"/><rect x="40" y="118" width="240" height="14" rx="6" fill="#5a2a6e"/>',
+  train: () => '<rect width="320" height="180" fill="#c9cfd3"/>' + [20, 120, 220].map((x) => `<rect x="${x}" y="24" width="80" height="54" rx="6" fill="#2a3a5a"/>${Array.from({ length: 4 }, (_, i) => `<rect x="${x + 6 + i * 18}" y="${44 + (i % 2) * 8}" width="10" height="${30 - (i % 2) * 8}" fill="#1a2438"/>`).join('')}`).join('') +
+    '<rect y="8" width="320" height="4" fill="#8a9096"/>' + Array.from({ length: 10 }, (_, i) => `<path d="M${16 + i * 32} 12 L${16 + i * 32} 22" stroke="#555" stroke-width="2"/><circle cx="${16 + i * 32}" cy="24" r="3" fill="none" stroke="#555" stroke-width="2"/>`).join('') +
+    '<rect y="120" width="320" height="20" fill="#2f6f8f"/><rect y="140" width="320" height="40" fill="#8a8f94"/>',
+  onsen: () => sky('#2a2f4a', '#6a6a8a', 'on') + moon(260, 30, 10) + '<path d="M0 90 Q80 70 160 80 Q240 70 320 90 L320 120 L0 120 Z" fill="#2a3a2a"/>' +
+    '<ellipse cx="160" cy="150" rx="160" ry="40" fill="#7fb8c8"/>' + Array.from({ length: 10 }, (_, i) => `<path d="M${30 + i * 28} 140 q-6 -16 0 -30 q6 -14 0 -28" stroke="#fff" stroke-width="2" fill="none" opacity=".25"/>`).join('') +
+    Array.from({ length: 12 }, (_, i) => `<ellipse cx="${i * 30}" cy="${118 + (i % 2) * 4}" rx="16" ry="9" fill="#5a5a5a"/>`).join(''),
+  ramen: () => '<rect width="320" height="180" fill="#1a1012"/><rect x="0" y="20" width="320" height="30" fill="#b3261e"/>' + Array.from({ length: 8 }, (_, i) => `<path d="M${i * 40} 50 L${i * 40 + 20} 80 L${i * 40 + 40} 50" fill="${i % 2 ? '#b3261e' : '#8a1d17'}"/>`).join('') +
+    '<text x="160" y="42" text-anchor="middle" font-family="serif" font-size="16" fill="#fff">ラーメン</text><circle cx="40" cy="70" r="10" fill="#ff8a4a"/><circle cx="280" cy="70" r="10" fill="#ff8a4a"/>' +
+    '<rect y="120" width="320" height="16" fill="#6a4030"/><rect y="136" width="320" height="44" fill="#3a2418"/><ellipse cx="160" cy="118" rx="24" ry="6" fill="#f2e4c4"/><path d="M150 112 q4 -14 0 -22 M160 112 q4 -14 0 -22 M170 112 q4 -14 0 -22" stroke="#fff" stroke-width="1.5" fill="none" opacity=".4"/>',
+  snow: () => sky('#4a5a6e', '#9aaabb', 'sn2') + skyline(83, 140, '#3a4656', true, '#ffd98a') + '<rect y="140" width="320" height="40" fill="#e8eef3"/>' +
+    Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 37) % 320}" cy="${(i * 53) % 180}" r="${1 + (i % 3) * 0.6}" fill="#fff" opacity=".8"/>`).join(''),
   prison: () => '<rect width="320" height="180" fill="#2a2c30"/><rect y="140" width="320" height="40" fill="#1e2024"/>' + Array.from({ length: 12 }, (_, i) => `<rect x="${12 + i * 26}" y="0" width="6" height="180" fill="#5a5d63"/>`).join(''),
 };
 

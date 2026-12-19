@@ -7,6 +7,7 @@ import { bondNpc, check, gain, hintFor, npcOf, patchNpc, register, setVar, type 
 import type { ArtSpec, Gender, Mood, Relationship, RelationRole } from '../core/types';
 import { hashStr } from '../content/hash';
 import { hasMark, powerOptions } from './marksEngine';
+import { addWound } from '../core/wounds';
 
 // ---------- helpers ----------
 
@@ -337,7 +338,9 @@ const interact: Scenario = {
               return { title: 'Violence', text: `You leave ${r.given} bleeding on the pavement. ${cap(they(r.gender))} will never forgive this, and you know it.`, art: scene(c, 'alley', 'angry', 'angry', ['blood']) };
             }
             patchNpc(c, { role: 'rival', bond: Math.min(n(c).bond, 0) - 40 });
-            gain(c, { stats: { health: -c.rng.int(8, 18), sanity: -4 } });
+            const hurt = c.rng.int(8, 18);
+            gain(c, { stats: { health: -hurt, sanity: -4 } });
+            c.s = addWound(c.s, c.rng, hurt, `${full(r)}'s fists`, 'blunt');
             return { title: 'You lose the fight', text: `${r.given} is faster than you expected. You wake up in the alley with a broken nose.`, art: scene(c, 'alley', 'smirk', 'sad', ['blood']) };
           },
         },
@@ -605,6 +608,7 @@ const rivalAttack: Scenario = {
             }
             const dmg = c.rng.int(18, 40);
             gain(c, { stats: { health: -dmg, sanity: -6 } });
+            c.s = addWound(c.s, c.rng, dmg, `${full(r)}'s knife`, 'blade');
             if (c.s.stats.health <= 0) c.s = { ...c.s, flags: { ...c.s.flags, murdered: true } };
             return { title: 'Stabbed', text: `The knife goes in before you can react. ${r.given} runs, leaving you bleeding in the alley.${c.s.stats.health <= 0 ? '' : ' A passer-by calls an ambulance just in time.'}`, art: scene(c, 'alley', 'smirk', 'scared', ['blood']) };
           },

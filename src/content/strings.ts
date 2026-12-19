@@ -5,6 +5,8 @@
  *
  * Only interface labels (stat names, buttons) are filled in so the game is usable.
  */
+import { MINOR_DEVILS } from '../story/devils/roster2';
+
 export const STRINGS: Record<string, string> = {
   // stats & resources
   'stat.health': 'Health',
@@ -132,6 +134,8 @@ export const STRINGS: Record<string, string> = {
   'edu.2': 'Secondary',
   'edu.3': 'Higher',
 };
+
+for (const d of MINOR_DEVILS) STRINGS[d.key] = d.name;
 
 export function t(key: string): string {
   return STRINGS[key] ?? key;

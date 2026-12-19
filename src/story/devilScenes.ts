@@ -19,13 +19,14 @@ import { STREET_DEVILS } from './devils/street';
 import { CANON_A } from './devils/canonA';
 import { CANON_B } from './devils/canonB';
 import { CANON_C } from './devils/canonC';
+import { MINOR_STORIES } from './devils/minor';
 import type { DevilStory, HuntOpt } from './devils/types';
 import { MARKS } from './marks';
 import { powerOptions } from './marksEngine';
 import { moodFor, playerMental, resonance } from '../core/traits';
 
 export const DEVIL_STORIES: Record<string, DevilStory> = Object.fromEntries(
-  [...STREET_DEVILS, ...CITY_DEVILS, ...NIGHT_DEVILS, ...CALAMITY_DEVILS, ...CANON_A, ...CANON_B, ...CANON_C].map((d) => [d.key, d]),
+  [...STREET_DEVILS, ...CITY_DEVILS, ...NIGHT_DEVILS, ...CALAMITY_DEVILS, ...CANON_A, ...CANON_B, ...CANON_C, ...MINOR_STORIES].map((d) => [d.key, d]),
 );
 
 const story = (c: Ctx) => DEVIL_STORIES[String(c.vars.devil)];
@@ -349,7 +350,7 @@ function ambushFight(c: Ctx, lead: string, bonus = 0) {
   c.s = r.state;
   if (r.won) {
     // an ambush kill still kills the real devil
-    c.s = setDevil(c.s, d.id, { status: 'slain', returnsAt: c.s.age + c.rng.int(8, 20) });
+    c.s = setDevil(c.s, d.id, { status: 'slain' });
   }
   const lost = r.lostPart ? ` You lose your ${t('partName.' + r.lostPart)}.` : '';
   return {

@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { arcDefs, storyYear, vignetteDefs } from '../src/core/arcs';
+import { createCharacter } from '../src/core/character';
+import { CONCEPTS, pickFreeDevil, rebirths } from '../src/core/devils';
+import { dispatch } from '../src/core/engine';
+import { makeNpc } from '../src/core/people';
+import { Rng } from '../src/core/rng';
+import { sceneView, startScene } from '../src/core/scenes';
+import { scenarioIds } from '../src/core/story';
+import type { GameState } from '../src/core/types';
+import { addWound, healWounds, woundPenalty } from '../src/core/wounds';
+import { portraitSvg } from '../src/art/portrait';
+import { devilSvg } from '../src/art/devilArt';
+import { healthPanel } from '../src/ui/healthPanel';
+import '../src/story';
+import { autoplay } from './helpers';
+
+const adult = (over: Partial<GameState> = {}): GameState => {
+  const s = createCharacter(555);
+  return { ...s, age: 25, energy: 3, education: 2, ...over, stats: { ...s.stats, health: 90, sanity: 90, strength: 60, smarts: 60, looks: 60, resolve: 60, ...(over.stats ?? {}) } };
+};
+
+function play(s: GameState, pick: number | 'random'): GameState {
+  let guard = 30;
+  while (s.alive && s.scene && guard-- > 0) {
+    const v = sceneView(s, new Rng(s.rng))!;
+    const all = [v.title, v.text, ...v.options.map((o) => o.label + (o.hint ?? ''))].join(' ');
+    assert.ok(!/undefined|NaN|\{\w+\}/.test(all), `bad text in ${s.scene.scenario}: ${all.slice(0, 200)}`);
+    if (s.scene.phase === 'result') s = dispatch(s, { type: 'continue' });
+    else s = dispatch(s, { type: 'choose', option: pick === 'random' ? new Rng(s.rng).int(0, v.options.length - 1) : Math.min(pick, v.options.length - 1) });
+  }
+  return s;
+}
+
+describe('every devil exists once', () => {
+  it('slain devils never come back, whoever they are', () => {
+    const devils = Object.fromEntries(CONCEPTS.map((c) => [c.key, { status: 'slain' as const, fear: 50 }]));
+    let s = adult({ devils });
+    s = rebirths({ ...s, age: 300 }, new Rng(1));
+    for (const c of CONCEPTS) assert.equal(s.devils[c.key].status, 'slain');
+    assert.equal(pickFreeDevil(s, new Rng(1))[0], undefined);
+  });
+  it('the roster is large enough for a long hunting career', () => assert.ok(CONCEPTS.length >= 70));
+  it('canon devils remain the strongest', () => {
+    const canonMin = Math.min(...CONCEPTS.filter((c) => c.canon && !['fear.fox', 'fear.ghost', 'fear.angel', 'fear.future', 'fear.curse'].includes(c.key)).map((c) => c.fear[0]));
+    const othersMax = Math.max(...CONCEPTS.filter((c) => !c.canon).map((c) => c.fear[0]));
+    assert.ok(canonMin > othersMax - 5);
+  });
+  it('every devil has art', () => {
+    for (const c of CONCEPTS) assert.ok(devilSvg(c.key, 'attack').length > 80, c.key);
+  });
+});
+
+describe('wounds', () => {
+  it('are added by damage and heal over time', () => {
+    let s = adult();
+    s = addWound(s, new Rng(1), 30, 'test');
+    assert.equal(s.wounds.length, 1);
+    assert.equal(s.wounds[0].severity, 3);
+    assert.ok(woundPenalty(s, 'strength') + woundPenalty(s, 'smarts') > 0);
+    s = healWounds(healWounds(healWounds(s)));
+    assert.equal(s.wounds.length, 0);
+  });
+  it('small scrapes do not count', () => assert.equal(addWound(adult(), new Rng(1), 2, 'x').wounds.length, 0));
+  it('the health panel renders', () => {
+    let s = addWound(adult({ bodyParts: { ...adult().bodyParts, leftArm: false } }), new Rng(3), 20, 'fear.hounds');
+    s = { ...s, stats: { ...s.stats, health: 20 } };
+    const html = healthPanel(s);
+    assert.ok(html.includes('bodymap') && html.includes('Lost forever') && !html.includes('undefined'));
+  });
+});
+
+describe('faces', () => {
+  it('men and women get different face shapes', () => {
+    const shapes = (g: 'f' | 'm') => new Set(Array.from({ length: 60 }, (_, i) => portraitSvg({ look: i * 7919 + 1, gender: g }).match(/d="(M5[68]|M6[02]) [^"]+Z" fill="#[0-9a-f]{6}"\/>/)?.[0].slice(0, 30)));
+    assert.ok(shapes('f').size >= 3);
+    assert.ok(shapes('m').size >= 3);
+  });
+});
+
+describe('story arcs and vignettes', () => {
+  it('there are many arcs and vignettes', () => {
+    assert.ok(arcDefs().length >= 8);
+    assert.ok(vignetteDefs().length >= 30);
+  });
+  it('lives are full of scenes: most years have at least one', () => {
+    let s = createCharacter(77);
+    let years = 0, withScene = 0;
+    for (let y = 0; y < 40 && s.alive; y++) {
+      const n = dispatch(s, { type: 'ageUp' });
+      years++;
+      if (n.scene) withScene++;
+      s = autoplay(n, 'random');
+    }
+    assert.ok(withScene / years > 0.6, `${withScene}/${years}`);
+  });
+  it('arcs start, progress chapter by chapter, and finish', () => {
+    let completed = 0;
+    for (let seed = 0; seed < 25; seed++) {
+      let s = createCharacter(seed * 13 + 1);
+      for (let y = 0; y < 60 && s.alive; y++) s = autoplay(dispatch(s, { type: 'ageUp' }), 'random');
+      completed += s.arcs.filter((a) => a.done || a.chapter > 2).length;
+    }
+    assert.ok(completed > 10, `arcs that progressed: ${completed}`);
+  });
+  for (const def of arcDefs()) {
+    it(`arc ${def.id}: every chapter plays with every choice`, () => {
+      for (const pick of [0, 1, 2, 3, 'random'] as const) {
+        let s = adult({ career: { track: 'hunter_public', rank: 0, performance: 50, years: 1 }, money: 10000 });
+        const [p, s2] = makeNpc(s, new Rng(3), { role: 'partner', bond: 50 });
+        s = { ...s2, age: def.minAge + 2 };
+        const started = def.start(s, new Rng(9)) ?? [s, { npc: p.id }];
+        s = { ...started[0], arcs: [{ id: def.id, chapter: 0, nextAge: 0, vars: started[1] }] };
+        for (const ch of def.chapters) {
+          if (!s.alive) break;
+          s = play(startScene(s, { scenario: ch, vars: { ...started[1], arc: def.id } }), pick);
+        }
+      }
+    });
+  }
+  it('every vignette plays with every choice', () => {
+    for (const v of vignetteDefs()) {
+      for (let pick = 0; pick < 4; pick++) {
+        let s = adult({ money: 9000, career: { track: 'hunter_private', rank: 0, performance: 50, years: 1 } });
+        s = makeNpc(s, new Rng(pick), { role: 'friend', bond: 40 })[1];
+        s = makeNpc(s, new Rng(pick + 9), { role: 'partner', bond: 60 })[1];
+        play(startScene(s, { scenario: v.id, vars: {} }), pick);
+      }
+    }
+  });
+  it('storyYear never starts more than two arcs at once', () => {
+    let s = adult();
+    for (let i = 0; i < 30; i++) s = autoplay(storyYear({ ...s, age: 20 + i }, new Rng(i)), 0);
+    assert.ok(s.arcs.filter((a) => !a.done).length <= 2);
+  });
+  it('arc and vignette ids are all registered scenarios', () => {
+    const ids = new Set(scenarioIds());
+    for (const a of arcDefs()) for (const ch of a.chapters) assert.ok(ids.has(ch), ch);
+    for (const v of vignetteDefs()) assert.ok(ids.has(v.id), v.id);
+  });
+});

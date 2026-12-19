@@ -59,7 +59,11 @@ export function chooseOption(s: GameState, index: number, rng: Rng): GameState {
   const opt = visible(c, stage.options)[index];
   if (!opt) return s;
   const title = txt(c, stage.title);
-  const out = opt.run(c);
+  const wasRescued = !!sc.vars.rescued;
+  const out0 = opt.run(c);
+  const out = !wasRescued && c.vars.rescued
+    ? { ...out0, text: `${out0.text}\n\nYou should be dead. You remember the floor rushing up, and then hands dragging you by the collar through the dark. You wake in a stranger's clinic with a body full of stitches.` }
+    : out0;
   const hasDeltas = Object.keys(c.applied).length > 0;
   let n = c.s;
   n = addLog(n, { key: 'story', ref: sc.scenario, title: out.title ?? title, text: out.text, deltas: hasDeltas ? c.applied : undefined });

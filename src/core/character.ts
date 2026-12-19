@@ -5,7 +5,7 @@ import { Rng } from './rng';
 import { clamp, maxEnergy } from './stats';
 import type { GameState } from './types';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** Pure: a newborn rolled from `seed`, with a Japanese name and two named parents. */
 export function createCharacter(seed: number): GameState {
@@ -56,6 +56,8 @@ export function createCharacter(seed: number): GameState {
     scene: null,
     sceneQueue: [],
     marks: [],
+    wounds: [],
+    arcs: [],
   };
   state = makeNpc(state, rng, { role: 'parent', gender: 'f', family: name.family, ageOffset: rng.int(20, 38), bond: rng.int(30, 90) })[1];
   const [father, s2] = makeNpc(state, rng, { role: 'parent', gender: 'm', family: name.family, ageOffset: rng.int(22, 42), bond: rng.int(30, 90) });
