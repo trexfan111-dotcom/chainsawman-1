@@ -57,6 +57,12 @@ export function resolveDeath(s: GameState, rng: Rng): GameState {
   return addLog({ ...s, alive: false, causeOfDeath: cause, energy: 0, offers: [], targets: [], scene: null, sceneQueue: [] }, { key: cause });
 }
 
+const MILESTONES: Record<string, string> = {
+  'edu.primary': 'ms.edu.primary', 'edu.secondary': 'ms.edu.secondary', 'edu.higher': 'ms.edu.higher',
+  'life.prison': 'ms.prison', 'life.released': 'ms.released', 'people.died_old': 'ms.died_old',
+  'body.regrown': 'ms.regrown', 'species.starving': 'ms.starving',
+};
+
 function spend(s: GameState): GameState {
   return { ...s, energy: s.energy - 1 };
 }
@@ -72,9 +78,11 @@ export function dispatch(state: GameState, cmd: Command): GameState {
   if (state.scene && cmd.type !== 'choose' && cmd.type !== 'continue') return state;
 
   switch (cmd.type) {
-    case 'ageUp':
+    case 'ageUp': {
       s = ageUp(state, rng);
+      if (s.alive && s.age % 10 === 0 && s.age <= 100) s = startScene(s, { scenario: `bday.${s.age}`, vars: {} });
       break;
+    }
     case 'action':
       s = runAction(state, cmd.id, rng);
       // every action has a story: a short scene plays after it, if one is written for it
@@ -123,6 +131,12 @@ export function dispatch(state: GameState, cmd: Command): GameState {
       s = chk.ok ? startScene(spend(state), { scenario: `city.${cityOf(state)}`, vars: {} }) : addLog(state, { key: 'fail.action', ref: `explore|${chk.reason}` });
       break;
     }
+  }
+  // milestones have stories: a scene for each life moment logged by this command
+  if (s.log !== state.log) {
+    const last = state.log[state.log.length - 1];
+    const fresh = s.log.slice(s.log.indexOf(last) + 1);
+    for (const e of fresh) if (MILESTONES[e.key]) s = startScene(s, { scenario: MILESTONES[e.key], vars: {} });
   }
   s = resolveDeath(s, rng);
   return { ...s, rng: rng.state };

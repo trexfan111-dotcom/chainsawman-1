@@ -329,3 +329,16 @@ describe('careers have stories', () => {
     for (const id of scenarioIds().filter((x) => x.startsWith('car.'))) for (let p = 0; p < 2; p++) play(startScene(adult(), { scenario: id, vars: {} }), p);
   });
 });
+
+describe('milestones have stories', () => {
+  it('decade birthdays and graduations open scenes', () => {
+    let s = adult({ age: 29 });
+    s = dispatch({ ...s, scene: null }, { type: 'ageUp' });
+    const queue = [s.scene?.scenario, ...s.sceneQueue.map((q) => q.scenario)];
+    assert.ok(queue.includes('bday.30'), queue.join(','));
+    let k = createCharacter(5);
+    for (let y = 0; y < 12; y++) k = autoplay(dispatch(k, { type: 'ageUp' }), 0);
+    assert.ok(k.log.some((e) => e.key === 'edu.primary'));
+    for (const id of scenarioIds().filter((x) => x.startsWith('ms.') || x.startsWith('bday.'))) for (let p = 0; p < 2; p++) play(startScene(adult(), { scenario: id, vars: {} }), p);
+  });
+});
