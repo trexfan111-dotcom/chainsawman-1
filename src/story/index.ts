@@ -18,6 +18,7 @@ import './arcs/arcsF';
 import './vignettes2';
 import './actionScenes';
 import './eventScenes';
+import './careerScenes';
 import './battle';
 export { DEVIL_STORIES, paymentPhrase } from './devilScenes';
 export { MARKS } from './marks';

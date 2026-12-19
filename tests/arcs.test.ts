@@ -321,3 +321,11 @@ describe('every event has a story', () => {
     assert.ok(opened >= 20, `opened ${opened}`);
   });
 });
+
+describe('careers have stories', () => {
+  it('getting hired opens the first-day scene, and every career scene plays', () => {
+    const s = dispatch(adult({ age: 20, education: 2, stats: { ...adult().stats, smarts: 80, strength: 80, resolve: 80 } }), { type: 'applyJob', track: 'civilian' });
+    assert.equal(s.scene?.scenario, 'car.rank.civ.0');
+    for (const id of scenarioIds().filter((x) => x.startsWith('car.'))) for (let p = 0; p < 2; p++) play(startScene(adult(), { scenario: id, vars: {} }), p);
+  });
+});

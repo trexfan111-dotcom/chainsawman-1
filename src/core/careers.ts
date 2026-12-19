@@ -1,5 +1,6 @@
 import type { Rng } from './rng';
 import { addLog, applyDeltas, clamp } from './stats';
+import { startScene } from './scenes';
 import type { CareerTrack, GameState, StatKey } from './types';
 
 export interface Rank {
@@ -103,12 +104,13 @@ export function applyJob(state: GameState, track: CareerTrack): GameState {
   const chk = canApply(state, track);
   if (!chk.ok) return addLog(state, { key: 'fail.job', ref: chk.reason });
   const s: GameState = { ...state, energy: state.energy - 1, career: { track, rank: 0, performance: 50, years: 0 } };
-  return addLog(s, { key: 'career.hired', ref: TRACKS[track as Exclude<CareerTrack, 'none'>].ranks[0].key });
+  const key = TRACKS[track as Exclude<CareerTrack, 'none'>].ranks[0].key;
+  return startScene(addLog(s, { key: 'career.hired', ref: key }), { scenario: `car.${key}`, vars: {} });
 }
 
 export function quitJob(state: GameState): GameState {
   if (state.career.track === 'none') return addLog(state, { key: 'fail.job', ref: 'req.employed' });
-  return addLog({ ...state, career: { track: 'none', rank: 0, performance: 0, years: 0 } }, { key: 'career.quit' });
+  return startScene(addLog({ ...state, career: { track: 'none', rank: 0, performance: 0, years: 0 } }, { key: 'career.quit' }), { scenario: 'car.quit', vars: {} });
 }
 
 /** Yearly review: pay salary, maybe promote or fire. */
@@ -122,9 +124,9 @@ export function careerYear(state: GameState, rng: Rng): GameState {
   const next = t.ranks[career.rank + 1];
   if (next && perf >= 70 && meets(s, next.req) && rng.chance(0.6)) {
     s = { ...s, career: { ...s.career, rank: career.rank + 1, performance: 50 }, bestRank: Math.max(s.bestRank, career.rank + 1) };
-    s = addLog(s, { key: 'career.promoted', ref: next.key });
+    s = startScene(addLog(s, { key: 'career.promoted', ref: next.key }), { scenario: `car.${next.key}`, vars: {} });
   } else if (perf < 20 && rng.chance(0.5)) {
-    s = addLog({ ...s, career: { track: 'none', rank: 0, performance: 0, years: 0 } }, { key: 'career.fired', ref: t.track });
+    s = startScene(addLog({ ...s, career: { track: 'none', rank: 0, performance: 0, years: 0 } }, { key: 'career.fired', ref: t.track }), { scenario: `car.fired.${t.track}`, vars: {} });
   }
   return s;
 }
