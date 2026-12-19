@@ -5,8 +5,8 @@ import { portraitSvg } from '../src/art/portrait';
 import { sceneSvg } from '../src/art/scene';
 import { createCharacter } from '../src/core/character';
 import { canHunt } from '../src/core/combat';
-import { signOffer } from '../src/core/contracts';
-import { CONCEPTS, devilFrom } from '../src/core/devils';
+import { releaseAll, signOffer } from '../src/core/contracts';
+import { CONCEPTS, devilFrom, isCanon, pickFreeDevil, rebirths } from '../src/core/devils';
 import { dispatch } from '../src/core/engine';
 import { FAMILY_NAMES, GIVEN_NAMES, PET_NAMES } from '../src/core/names';
 import { makeNpc, murder } from '../src/core/people';
@@ -89,6 +89,45 @@ describe('the contracted-devil bug fix', () => {
   });
 });
 
+describe('canon devils', () => {
+  it('are rare: most encounters are original devils', () => {
+    let canon = 0;
+    const s = adult();
+    for (let i = 0; i < 2000; i++) {
+      const [d] = pickFreeDevil(s, new Rng(i), 0);
+      if (d && isCanon(d.id)) canon++;
+    }
+    assert.ok(canon > 40 && canon < 200, `canon picks ${canon}/2000`);
+  });
+  it('are never drawn: their art is a censor block', () => {
+    for (const c of CONCEPTS.filter((x) => x.canon)) assert.ok(devilSvg(c.key, 'idle').includes('CENSORED'));
+    for (const c of CONCEPTS.filter((x) => !x.canon)) assert.ok(!devilSvg(c.key, 'idle').includes('CENSORED'));
+  });
+  it('a canon contract is kept for good, even through death and fiend revival', () => {
+    let s = adult({ devils: { 'fear.control': { status: 'free', fear: 99 }, 'fear.vending': { status: 'free', fear: 10 } } });
+    s = signOffer(s, { devil: devilFrom('fear.control', 99), power: 50, payment: { kind: 'memories', amount: 1 } });
+    s = signOffer(s, { devil: devilFrom('fear.vending', 10), power: 5, payment: { kind: 'memories', amount: 1 } });
+    const after = releaseAll(s);
+    assert.deepEqual(after.contracts.map((c) => c.devilId), ['fear.control']);
+    assert.equal(after.devils['fear.control'].status, 'contracted');
+    assert.equal(after.devils['fear.vending'].status, 'free');
+  });
+  it('there is only ever one of each devil, and a slain canon devil never returns', () => {
+    let s = adult({ devils: { 'fear.war': { status: 'slain', fear: 95 } } });
+    for (let i = 0; i < 2000; i++) {
+      const [d] = pickFreeDevil(s, new Rng(i), 1);
+      assert.notEqual(d?.id, 'fear.war');
+    }
+    s = rebirths({ ...s, age: 200 }, new Rng(1));
+    assert.equal(s.devils['fear.war'].status, 'slain');
+  });
+  it('a contracted canon devil is never offered or hunted again', () => {
+    let s = hunter({ devils: { 'fear.gun': { status: 'free', fear: 95 } } });
+    s = signOffer(s, { devil: devilFrom('fear.gun', 95), power: 50, payment: { kind: 'sanity', amount: 1 } });
+    for (let i = 0; i < 2000; i++) assert.notEqual(pickFreeDevil(s, new Rng(i), 1)[0]?.id, 'fear.gun');
+  });
+});
+
 describe('names', () => {
   it('player and every person get Japanese names', () => {
     const fam = new Set<string>(FAMILY_NAMES);
@@ -110,8 +149,9 @@ describe('names', () => {
 });
 
 describe('devil content', () => {
-  it('all 16 devils have a story, a name, and their own art', () => {
-    assert.equal(CONCEPTS.length, 16);
+  it('all devils (16 original + 12 canon) have a story, a name, and art', () => {
+    assert.equal(CONCEPTS.length, 28);
+    assert.equal(CONCEPTS.filter((c) => c.canon).length, 12);
     for (const c of CONCEPTS) {
       assert.ok(DEVIL_STORIES[c.key], `story ${c.key}`);
       assert.ok(STRINGS[c.key], `name ${c.key}`);

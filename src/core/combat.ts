@@ -1,7 +1,7 @@
 import { BALANCE } from './balance';
 import { isHunter, trackDef } from './careers';
 import { losePart, totalContractPower } from './contracts';
-import { setDevil } from './devils';
+import { isCanon, setDevil } from './devils';
 import type { Rng } from './rng';
 import { addLog, applyAndLog, bump, round1 } from './stats';
 import type { BodyPart, Devil, GameState } from './types';
@@ -81,7 +81,7 @@ export function fightDetailed(state: GameState, devil: Devil, rng: Rng, source: 
     );
     s = { ...s, devilsSlain: s.devilsSlain + 1, fearSlain: s.fearSlain + devil.fear };
     // dead devils stay dead until reborn years later
-    s = setDevil(s, devil.id, { status: 'slain', returnsAt: s.age + rng.int(8, 20), fear: devil.fear });
+    s = setDevil(s, devil.id, { status: 'slain', returnsAt: isCanon(devil.id) ? undefined : s.age + rng.int(8, 20), fear: devil.fear });
     s = { ...s, targets: s.targets.filter((d) => d.id !== devil.id), offers: s.offers.filter((o) => o.devil.id !== devil.id) };
     if (t && source === 'hunt') s = { ...s, career: { ...s.career, performance: Math.min(100, s.career.performance + 12 + devil.fear / 8) } };
     return { state: s, won: true };

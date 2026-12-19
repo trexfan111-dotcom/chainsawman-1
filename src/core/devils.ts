@@ -12,6 +12,8 @@ export interface Concept {
   key: string;
   fear: [number, number];
   weight: number;
+  /** Canon devils: rare, one of a kind, never reborn once slain, contracts are permanent. */
+  canon?: boolean;
 }
 
 export const CONCEPTS: readonly Concept[] = [
@@ -31,7 +33,26 @@ export const CONCEPTS: readonly Concept[] = [
   { key: 'fear.air_raid', fear: [74, 94], weight: 1.2 },
   { key: 'fear.grave', fear: [84, 100], weight: 0.5 },
   { key: 'fear.blackout', fear: [86, 100], weight: 0.4 },
+
+  // ---- canon devils (never drawn; censored in art) ----
+  { key: 'fear.fox', fear: [45, 65], weight: 3, canon: true },
+  { key: 'fear.ghost', fear: [42, 62], weight: 3, canon: true },
+  { key: 'fear.angel', fear: [55, 75], weight: 2.5, canon: true },
+  { key: 'fear.future', fear: [60, 80], weight: 2.5, canon: true },
+  { key: 'fear.curse', fear: [60, 80], weight: 2.5, canon: true },
+  { key: 'fear.famine', fear: [84, 98], weight: 1, canon: true },
+  { key: 'fear.gun', fear: [92, 100], weight: 0.8, canon: true },
+  { key: 'fear.war', fear: [90, 100], weight: 0.8, canon: true },
+  { key: 'fear.chainsaw', fear: [95, 100], weight: 0.5, canon: true },
+  { key: 'fear.darkness', fear: [96, 100], weight: 0.5, canon: true },
+  { key: 'fear.death', fear: [98, 100], weight: 0.3, canon: true },
+  { key: 'fear.control', fear: [95, 100], weight: 0.5, canon: true },
 ];
+
+export const isCanon = (key: string) => !!conceptOfRaw(key)?.canon;
+function conceptOfRaw(key: string) {
+  return CONCEPTS.find((c) => c.key === key);
+}
 
 export const conceptOf = (key: string) => CONCEPTS.find((c) => c.key === key);
 
@@ -66,7 +87,11 @@ export const isFree = (state: GameState, key: string) => (state.devils[key]?.sta
  */
 export function pickFreeDevil(state: GameState, rng: Rng, bias = 0, exclude: string[] = []): [Devil | undefined, GameState] {
   const pool = CONCEPTS.filter((c) => isFree(state, c.key) && !exclude.includes(c.key));
-  const c = rng.weighted(pool, (x) => x.weight * (1 + bias * (x.fear[0] / 25)));
+  // Canon devils are rare, but when one surfaces it takes priority over everything else.
+  const canonPool = pool.filter((c) => c.canon);
+  const canonChance = BALANCE.canon.chance + bias * BALANCE.canon.biasBonus;
+  const fromCanon = canonPool.length > 0 && rng.chance(canonChance);
+  const c = rng.weighted(fromCanon ? canonPool : pool.filter((x) => !x.canon), (x) => x.weight * (1 + bias * (x.fear[0] / 25)));
   if (!c) return [undefined, state];
   const [rec, s] = ensureDevil(state, c.key, rng);
   return [devilFrom(c.key, rec.fear), s];
@@ -74,7 +99,7 @@ export function pickFreeDevil(state: GameState, rng: Rng, bias = 0, exclude: str
 
 /** Legacy helper used by tests: a devil of a random concept, ignoring world state. */
 export function generateDevil(rng: Rng, _id: string, bias = 0): Devil {
-  const c = rng.weighted(CONCEPTS, (x) => x.weight * (1 + bias * (x.fear[0] / 25)))!;
+  const c = rng.weighted(CONCEPTS.filter((x) => !x.canon), (x) => x.weight * (1 + bias * (x.fear[0] / 25)))!;
   return devilFrom(c.key, Math.round(clamp(rng.int(c.fear[0], c.fear[1]), 1, 100)));
 }
 
@@ -82,6 +107,7 @@ export function generateDevil(rng: Rng, _id: string, bias = 0): Devil {
 export function rebirths(state: GameState, rng: Rng): GameState {
   let s = state;
   for (const [key, rec] of Object.entries(state.devils)) {
+    if (isCanon(key)) continue; // canon devils do not come back in this lifetime
     if (rec.status === 'slain' && rec.returnsAt !== undefined && s.age >= rec.returnsAt) {
       const c = conceptOf(key);
       const fear = c ? rng.int(c.fear[0], c.fear[1]) : rec.fear;

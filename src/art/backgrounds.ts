@@ -104,6 +104,24 @@ export const BACKGROUNDS: Record<string, () => string> = {
   park: () => sky('#141a2a', '#2a3a3a', 'pk') + stars(23, 20) + skyline(61, 120, '#101418', true, '#c9b86a') +
     '<rect y="120" width="320" height="60" fill="#1e2a1e"/>' + [50, 270].map((x) => `<rect x="${x - 4}" y="80" width="8" height="50" fill="#2a1e14"/><circle cx="${x}" cy="76" r="28" fill="#1a3020"/>`).join('') +
     '<rect x="120" y="132" width="80" height="6" fill="#5a4030"/><rect x="124" y="138" width="4" height="14" fill="#333"/><rect x="192" y="138" width="4" height="14" fill="#333"/>',
+  cafe: () => '<rect width="320" height="180" fill="#3b2a22"/><rect x="20" y="16" width="120" height="80" fill="#9cc3d8"/><rect x="20" y="16" width="120" height="80" fill="none" stroke="#5a3d2e" stroke-width="5"/><path d="M80 16 L80 96" stroke="#5a3d2e" stroke-width="3"/>' +
+    '<path d="M20 16 Q50 30 80 16 Q110 30 140 16" fill="#b8443a"/><rect x="170" y="30" width="130" height="50" fill="#2a1d18"/>' + Array.from({ length: 5 }, (_, i) => `<text x="${180}" y="${44 + i * 8}" font-size="6" font-family="monospace" fill="#e8dcc4">${['LATTE 500', 'MATCHA 550', 'MOCHA 600', 'TEA 400', 'CAKE 450'][i]}</text>`).join('') +
+    '<rect y="130" width="320" height="50" fill="#5a3d2e"/><rect x="60" y="118" width="70" height="8" rx="3" fill="#8a6244"/><rect x="200" y="118" width="70" height="8" rx="3" fill="#8a6244"/><ellipse cx="95" cy="116" rx="7" ry="3" fill="#fff"/><ellipse cx="235" cy="116" rx="7" ry="3" fill="#fff"/>',
+  festival: () => sky('#120c26', '#3a1f3a', 'fe') + stars(29, 30) +
+    Array.from({ length: 6 }, (_, i) => `<circle cx="${40 + i * 50}" cy="${30 + (i % 2) * 14}" r="${10 + (i % 3) * 4}" fill="none" stroke="${['#ff6b6b', '#ffd93d', '#6bcBff', '#c56bff'][i % 4]}" stroke-width="2" opacity=".7"/>`).join('') +
+    '<path d="M0 60 Q160 80 320 60" stroke="#333" stroke-width="1.5" fill="none"/>' + Array.from({ length: 12 }, (_, i) => `<ellipse cx="${14 + i * 27}" cy="${66 + Math.sin(i) * 3}" rx="7" ry="9" fill="#e8442e"/><ellipse cx="${14 + i * 27}" cy="${66 + Math.sin(i) * 3}" rx="12" ry="14" fill="#ff8a4a" opacity=".15"/>`).join('') +
+    '<rect y="130" width="320" height="50" fill="#2a1f24"/>' + [30, 140, 250].map((x) => `<rect x="${x}" y="96" width="60" height="40" fill="#6b2a2a"/><path d="M${x - 6} 98 L${x + 30} 84 L${x + 66} 98 Z" fill="#c43c3c"/><rect x="${x + 6}" y="104" width="48" height="10" fill="#f2e4c4"/>`).join(''),
+  convenience: () => '<rect width="320" height="180" fill="#dfe6e8"/><rect y="0" width="320" height="10" fill="#f8fcff"/>' +
+    [20, 110, 200].map((x) => `<rect x="${x}" y="30" width="80" height="100" fill="#b9c4c8"/>${Array.from({ length: 4 }, (_, r) => Array.from({ length: 6 }, (_, c) => `<rect x="${x + 4 + c * 12}" y="${36 + r * 24}" width="9" height="16" fill="${['#e74c3c', '#3498db', '#f1c40f', '#2ecc71', '#9b59b6'][(r + c) % 5]}"/>`).join('')).join('')}`).join('') +
+    '<rect x="290" y="30" width="26" height="100" fill="#8fd3e8" opacity=".6"/><rect y="140" width="320" height="40" fill="#c9d1d3"/><rect width="320" height="180" fill="#2a5a3a" opacity=".08"/>',
+  beach: () => sky('#ff9a6a', '#ffd3a0', 'be') + '<circle cx="230" cy="96" r="26" fill="#ffefb0"/>' +
+    '<rect y="100" width="320" height="40" fill="#3a7aa8"/>' + Array.from({ length: 8 }, (_, i) => `<path d="M${i * 44} ${110 + (i % 3) * 8} q10 -4 20 0" stroke="#bfe4ff" stroke-width="1.5" fill="none"/>`).join('') +
+    '<path d="M0 140 Q160 126 320 140 L320 180 L0 180 Z" fill="#e8cf96"/>',
+  hell: () => sky('#2a0000', '#7a0a0a', 'he') + Array.from({ length: 14 }, (_, i) => `<path d="M${i * 24} 180 L${i * 24 + 10} ${90 - (i % 4) * 16} L${i * 24 + 20} 180 Z" fill="#1a0000"/>`).join('') +
+    Array.from({ length: 10 }, (_, i) => `<rect x="${20 + i * 30}" y="${20 + (i % 3) * 12}" width="3" height="${40 + (i % 4) * 20}" fill="#3a0000"/>`).join('') +
+    '<circle cx="160" cy="40" r="22" fill="#ff3a1a" opacity=".5"/><rect y="160" width="320" height="20" fill="#120000"/>',
+  street_day: () => sky('#7fb6e8', '#d6ecff', 'sd') + skyline(71, 140, '#7a8899', true, '#cfe7ff') +
+    '<rect y="140" width="320" height="40" fill="#5b5f66"/><path d="M0 160 L320 160" stroke="#f4f4f4" stroke-width="2" stroke-dasharray="14 10"/>' + Array.from({ length: 6 }, (_, i) => `<rect x="${30 + i * 50}" y="140" width="20" height="6" fill="#fff"/>`).join(''),
   prison: () => '<rect width="320" height="180" fill="#2a2c30"/><rect y="140" width="320" height="40" fill="#1e2024"/>' + Array.from({ length: 12 }, (_, i) => `<rect x="${12 + i * 26}" y="0" width="6" height="180" fill="#5a5d63"/>`).join(''),
 };
 
@@ -129,6 +147,14 @@ export function fxSvg(fx: string[] | undefined, seed: number): string {
           return '<defs><radialGradient id="fadeg" cx="50%" cy="50%" r="65%"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient></defs><rect width="320" height="180" fill="url(#fadeg)"/>';
         case 'rain':
           return rain(seed);
+        case 'blood_heavy': {
+          // stylised: big splashes, drips from the top edge, a pool on the ground
+          const splats = Array.from({ length: 5 }, () => { const x = r.int(30, 290), y = r.int(30, 150), rr = r.int(8, 18); return `<circle cx="${x}" cy="${y}" r="${rr}" fill="#7d0a10" opacity=".72"/>` + Array.from({ length: 5 }, () => `<circle cx="${x + r.int(-rr * 2, rr * 2)}" cy="${y + r.int(-rr * 2, rr * 2)}" r="${r.int(2, 5)}" fill="#7d0a10" opacity=".8"/>`).join(''); }).join('');
+          const drips = Array.from({ length: 9 }, () => { const x = r.int(0, 320), h = r.int(10, 50); return `<path d="M${x - 4} 0 L${x + 4} 0 L${x + 2} ${h} Q${x} ${h + 6} ${x - 2} ${h} Z" fill="#6a070c" opacity=".85"/>`; }).join('');
+          return `${splats}${drips}<ellipse cx="160" cy="174" rx="130" ry="9" fill="#5a0509" opacity=".85"/>`;
+        }
+        case 'wound':
+          return '<path d="M40 40 L120 150 M70 30 L150 140 M100 25 L170 120" stroke="#c4121c" stroke-width="4" stroke-linecap="round" opacity=".8"/><rect width="320" height="180" fill="#8a0000" opacity=".18"/>';
         case 'fire':
           return '<rect width="320" height="180" fill="#ff5a1a" opacity=".15"/>';
         case 'sparks':

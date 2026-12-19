@@ -59,6 +59,8 @@ const TRAIT_LINE: Record<string, string> = {
 // ---------- meeting someone new ----------
 
 const MEET_FRIEND = [
+  ['convenience', 'At 3 a.m. in the convenience store, {name} is agonising between two identical rice balls. {They} asks your opinion like it is a matter of life and death.'],
+  ['cafe', 'The café is full, so {name} asks if {they} can share your table. Two hours later you are still talking.'],
   ['school', 'At school, the new transfer student {name} gets seated next to you. {They} slides half an eraser across the desk without a word.'],
   ['park', 'At the park, {name} is trying to coax a stray cat out from under a bench. {They} looks up and asks if you have any food.'],
   ['bureau', 'During a long, boring shift, {name} sits down across from you with two cans of coffee and pushes one over.'],
@@ -66,6 +68,9 @@ const MEET_FRIEND = [
 ] as const;
 
 const MEET_ROMANCE = [
+  ['festival', 'At the summer fireworks festival, {name} loses {their} friends in the crowd and ends up watching the sky next to you. When the biggest firework bursts, {they} grabs your sleeve without thinking.'],
+  ['beach', 'At the beach at sunset, {name} is trying and failing to fly a kite. You help. It crashes into the sea. {They} laughs until {they} cries.'],
+  ['cafe', 'A barista calls the wrong name and you and {name} reach for the same cup. {They} lets you have it, then writes {their} number on your sleeve.'],
   ['street_rain', 'Sheltering from a downpour under a shop awning, you find yourself shoulder to shoulder with {name}. {They} offers to share an umbrella.'],
   ['bar', 'At a tiny bar in the back streets, {name} is sitting alone, nursing a drink and reading. {They} catches you looking and smiles.'],
   ['shrine', 'At the summer festival, {name} wins a goldfish at the stall beside yours and tries to give it to you.'],
@@ -82,7 +87,7 @@ const meet: Scenario = {
         const s = stranger(c);
         const [, line] = pick(c, 'meet', [...(c.vars.romance ? MEET_ROMANCE : MEET_FRIEND)]);
         const nm = full(s);
-        return line.replaceAll('{name}', nm).replaceAll('{They}', cap(they(s.gender))) + `\n\n${nm} looks about ${Math.max(5, c.s.age + s.offset)}.`;
+        return line.replaceAll('{name}', nm).replaceAll('{They}', cap(they(s.gender))).replaceAll('{they}', they(s.gender)).replaceAll('{their}', their(s.gender)) + `\n\n${nm} looks about ${Math.max(5, c.s.age + s.offset)}.`;
       },
       art: (c) => strangerScene(c, pick(c, 'meet', [...(c.vars.romance ? MEET_ROMANCE : MEET_FRIEND)])[0], 'happy'),
       options: [
@@ -168,7 +173,7 @@ const interact: Scenario = {
             const lines = r.bond < 0
               ? [`You try. ${r.given} tolerates you for an hour. It is a start.`]
               : [`You walk along the river with ${r.given} and talk about nothing important.`, `${r.given} drags you to a tiny ramen place and insists you try the spiciest bowl.`, `You sit on a rooftop with ${r.given} watching the city lights flicker during a devil alert.`];
-            return { text: pick(c, 'time', lines), art: scene(c, pick(c, 'timebg', ['river', 'bar', 'rooftop']), undefined, 'happy') };
+            return { text: pick(c, 'time', lines), art: scene(c, pick(c, 'timebg', ['river', 'bar', 'rooftop', 'cafe', 'festival', 'beach', 'street_day']), undefined, 'happy') };
           },
         },
         {
@@ -294,7 +299,7 @@ const interact: Scenario = {
               const caught = res.caught
                 ? `\n\nThe police find you within a week. The trial is short. You are sentenced to ${c.s.prisonUntil! - c.s.age} years.`
                 : `\n\nNobody ever connects you to it. You have to live with that.`;
-              return { title: `You killed ${r.given}`, text: `You wait until ${r.given} is alone. It is quicker than you thought it would be, and much worse.${caught}`, art: scene(c, 'alley', 'dead', 'angry', res.caught ? ['blood', 'cuffs'] : ['blood']) };
+              return { title: `You killed ${r.given}`, text: `You wait until ${r.given} is alone. It is quicker than you thought it would be, and much worse.${caught}`, art: scene(c, 'alley', 'dead', 'angry', res.caught ? ['blood_heavy', 'cuffs'] : ['blood_heavy']) };
             }
             patchNpc(c, { role: 'rival', bond: -100 });
             gain(c, { stats: { health: -c.rng.int(10, 20), sanity: -8 } });
@@ -443,7 +448,7 @@ const betrayal: Scenario = {
             const res = murder(c.s, c.rng, r.id);
             c.s = res.state;
             const tail = res.caught ? `\n\nThe police are waiting when you come out. You get ${c.s.prisonUntil! - c.s.age} years.` : '\n\nIt is ruled a devil attack. Nobody suspects you.';
-            return { title: 'A crime of passion', text: `Something in you goes very cold and very quiet. When it is over, ${r.given} is not breathing.${tail}`, art: scene(c, 'apartment', 'dead', 'angry', res.caught ? ['blood', 'cuffs'] : ['blood']) };
+            return { title: 'A crime of passion', text: `Something in you goes very cold and very quiet. When it is over, ${r.given} is not breathing.${tail}`, art: scene(c, 'apartment', 'dead', 'angry', res.caught ? ['blood_heavy', 'cuffs'] : ['blood_heavy']) };
           },
         },
       ],
@@ -595,7 +600,7 @@ const rivalAttack: Scenario = {
             const r = n(c);
             const res = murder(c.s, c.rng, r.id, true);
             c.s = res.state;
-            return { title: 'Self-defence', text: `You finish what ${r.given} started. The police rule it self-defence${res.caught ? ', but the judge still gives you a year for going too far' : ''}.`, art: scene(c, 'alley', 'dead', 'angry', res.caught ? ['blood', 'cuffs'] : ['blood']) };
+            return { title: 'Self-defence', text: `You finish what ${r.given} started. The police rule it self-defence${res.caught ? ', but the judge still gives you a year for going too far' : ''}.`, art: scene(c, 'alley', 'dead', 'angry', res.caught ? ['blood_heavy', 'cuffs'] : ['blood_heavy']) };
           },
         },
       ],

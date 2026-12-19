@@ -15,9 +15,11 @@ import {
   type Payment,
 } from '../core';
 import { t } from '../content/strings';
+import { CONCEPTS } from '../core/devils';
+import { DEVIL_STORIES } from '../story';
 
-export type Tab = 'actions' | 'devils' | 'career' | 'people';
-export const TABS: Tab[] = ['actions', 'devils', 'career', 'people'];
+export type Tab = 'actions' | 'devils' | 'career' | 'people' | 'codex';
+export const TABS: Tab[] = ['actions', 'devils', 'career', 'people', 'codex'];
 
 export interface MenuItem {
   label: string;
@@ -27,9 +29,34 @@ export interface MenuItem {
   header?: boolean;
   /** Thumbnail kind for the UI to draw. */
   thumb?: { kind: 'devil'; key: string } | { kind: 'person'; id: string };
-  /** -100..100 bond bar for people. */
+  /** -100..100 bond meter for people. */
   bond?: number;
+  /** Small coloured badge, e.g. LEGENDARY, BOUND, SLAIN. */
+  badge?: string;
+  /** Extra descriptive line under the sub text. */
+  detail?: string;
 }
+
+/** Word for a bond value, used on the people meter. */
+export function bondLabel(b: number): string {
+  if (b <= -60) return 'Hatred';
+  if (b <= -30) return 'Enemy';
+  if (b < 0) return 'Cold';
+  if (b < 25) return 'Acquaintance';
+  if (b < 50) return 'Friendly';
+  if (b < 75) return 'Close';
+  return 'Devoted';
+}
+
+const TRAIT_DESC: Record<string, string> = {
+  kind: 'Kind: forgives easily, hard to anger.',
+  jealous: 'Jealous: watches who you spend time with.',
+  violent: 'Violent: dangerous as an enemy, harder to beat.',
+  ambitious: 'Ambitious: always looking for the next step up.',
+  shy: 'Shy: slow to open up, loyal once they do.',
+  cheerful: 'Cheerful: brightens everyone around them.',
+  cold: 'Cold: guarded and difficult to read.',
+};
 
 export function paymentLabel(p: Payment): string {
   switch (p.kind) {
@@ -42,6 +69,7 @@ export function paymentLabel(p: Payment): string {
 }
 
 const head = (label: string): MenuItem => ({ label, disabled: true, header: true });
+const isCanonKey = (k: string) => !!CONCEPTS.find((c) => c.key === k)?.canon;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const ROLE_LABEL: Record<string, string> = {
@@ -68,6 +96,8 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
           disabled: !c.ok,
           command: { type: 'negotiate', index },
           thumb: { kind: 'devil', key: o.devil.id },
+          badge: isCanonKey(o.devil.id) ? 'LEGENDARY' : undefined,
+          detail: DEVIL_STORIES[o.devil.id]?.epithet,
         });
       });
       if (!s.offers.length) items.push({ label: '—', sub: s.age < 16 ? t('req.age') : undefined, disabled: true });
@@ -81,11 +111,21 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
           disabled: !c.ok,
           command: { type: 'hunt', index },
           thumb: { kind: 'devil', key: d.id },
+          badge: isCanonKey(d.id) ? 'LEGENDARY' : undefined,
+          detail: DEVIL_STORIES[d.id]?.epithet,
         });
       });
       if (!s.targets.length) items.push({ label: '—', sub: t('req.hunter'), disabled: true });
       items.push(head('Bound to you'));
-      for (const c of s.contracts) items.push({ label: cap(t(c.concept)), sub: `+${c.power} power · paid ${paymentLabel(c.payment)} at ${c.signedAge}`, disabled: true, thumb: { kind: 'devil', key: c.devilId } });
+      for (const c of s.contracts)
+        items.push({
+          label: cap(t(c.concept)),
+          sub: `+${c.power} power · paid ${paymentLabel(c.payment)} at age ${c.signedAge}`,
+          detail: isCanonKey(c.devilId) ? 'A canon devil. This contract is yours for good; it survives even your death.' : 'Ends if you die.',
+          disabled: true,
+          thumb: { kind: 'devil', key: c.devilId },
+          badge: isCanonKey(c.devilId) ? 'LEGENDARY · BOUND' : 'BOUND',
+        });
       if (!s.contracts.length) items.push({ label: '—', disabled: true });
       return items;
     }
@@ -103,6 +143,32 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
       }
       return items;
     }
+    case 'codex': {
+      const met = CONCEPTS.filter((c) => s.devils[c.key]);
+      const unseenCanon = CONCEPTS.filter((c) => c.canon && !s.devils[c.key]).length;
+      const unseen = CONCEPTS.filter((c) => !c.canon && !s.devils[c.key]).length;
+      const items: MenuItem[] = [head(`Devil codex: ${met.length} of ${CONCEPTS.length} encountered`)];
+      for (const c of met.sort((a, b) => Number(!!b.canon) - Number(!!a.canon) || a.fear[0] - b.fear[0])) {
+        const rec = s.devils[c.key];
+        const status =
+          rec.status === 'contracted' ? 'Bound to you by contract'
+          : rec.status === 'slain' ? (c.canon ? 'Slain. Gone for good.' : `Slain. Reborn around age ${rec.returnsAt}`)
+          : 'Free in the world';
+        items.push({
+          label: cap(t(c.key)),
+          sub: `Fear ${rec.fear} · ${status}${rec.known ? ' · weakness known' : ''}${rec.offended ? ' · offended by you' : ''}`,
+          detail: DEVIL_STORIES[c.key]?.epithet,
+          disabled: true,
+          thumb: { kind: 'devil', key: c.key },
+          badge: [c.canon ? 'LEGENDARY' : '', rec.status === 'contracted' ? 'BOUND' : rec.status === 'slain' ? 'SLAIN' : ''].filter(Boolean).join(' · ') || undefined,
+        });
+      }
+      if (!met.length) items.push({ label: 'No devils encountered yet.', disabled: true });
+      items.push(head('Still unseen'));
+      items.push({ label: `${unseen} devils`, sub: 'Waiting somewhere in the city.', disabled: true });
+      items.push({ label: `${unseenCanon} legendary devils`, sub: 'Rare and one of a kind. Only one of each can exist.', disabled: true, badge: 'LEGENDARY' });
+      return items;
+    }
     case 'people': {
       const alive = s.relationships.filter((r) => r.alive);
       const dead = s.relationships.filter((r) => !r.alive);
@@ -112,13 +178,16 @@ export function menuItems(s: GameState, tab: Tab): MenuItem[] {
       for (const r of alive) {
         const nm = r.family ? `${r.family} ${r.given}` : r.given;
         const reason = s.energy < 1 ? 'no energy' : inPrison(s) && r.role !== 'devil_companion' ? 'in prison' : '';
+        const years = s.age - r.metAge;
         items.push({
           label: nm,
-          sub: `${ROLE_LABEL[r.role]}${r.role === 'devil_companion' ? '' : ` · ${npcAge(s, r)}`} · ${r.trait}${reason ? ' · ' + reason : ''}`,
+          sub: `${ROLE_LABEL[r.role]}${r.role === 'devil_companion' ? '' : ` · age ${npcAge(s, r)}`}${reason ? ' · ' + reason : ''}`,
+          detail: `${TRAIT_DESC[r.trait] ?? r.trait} ${r.role === 'parent' ? 'Family since birth.' : `Known ${years} year${years === 1 ? '' : 's'}.`}${r.intimate ? ' Intimate.' : ''}`,
           disabled: !!reason,
           command: { type: 'interact', id: r.id },
           thumb: { kind: 'person', id: r.id },
           bond: r.bond,
+          badge: r.role === 'spouse' ? 'MARRIED' : r.role === 'partner' ? 'DATING' : r.role === 'rival' ? 'RIVAL' : undefined,
         });
       }
       if (!alive.length) items.push({ label: 'Nobody. Yet.', disabled: true });

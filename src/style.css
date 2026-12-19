@@ -168,3 +168,27 @@ details.final summary { cursor: pointer; color: var(--amber); font: 600 13px var
   .card.scene { max-height: calc(100vh - 16px); }
   .story p { font-size: 14px; }
 }
+
+/* ---------- v4: in-depth menus ---------- */
+.tabs { grid-template-columns: repeat(5, 1fr); }
+.tabs button { font-size: 13px; }
+.bar span { display: flex; flex-direction: column; line-height: 1.1; }
+.bar span i { font: 10px var(--mono); font-style: normal; color: var(--dim); }
+.bar { grid-template-columns: 78px 1fr 30px; }
+.bar > div { position: relative; height: 10px; }
+.bar > div u { position: absolute; top: 0; bottom: 0; width: 1px; background: #0006; }
+.item .lbl { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; flex-wrap: wrap; }
+.item small.detail { color: #a99c98; font-style: italic; margin-top: 2px; }
+.badge { font: 700 9px var(--mono); letter-spacing: 1px; padding: 2px 6px; border-radius: 4px; background: var(--line); color: var(--ink); }
+.badge.legend { background: linear-gradient(90deg, #7a1010, #c0392b); color: #ffe7c4; box-shadow: 0 0 8px #e0332f66; }
+.meter { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.meter .track { position: relative; flex: 1; max-width: 200px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #3a0d10, #24191c 50%, #2a1a24); }
+.meter .track b { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.meter .track b.pos { background: linear-gradient(90deg, #ff9ab8, #ff4f86); }
+.meter .track b.neg { background: linear-gradient(90deg, #5a0509, #c4121c); }
+.meter .track u { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--dim); }
+.meter em { font: 700 11px var(--mono); font-style: normal; white-space: nowrap; }
+.meter em.pos { color: #ff8ab0; } .meter em.neg { color: #ff5a5a; }
+.condition { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg); border-left: 3px solid var(--red); }
+.condition h3 { margin: 0 0 4px; font: 700 11px var(--mono); text-transform: uppercase; color: var(--dim); letter-spacing: 1px; }
+.condition p { margin: 2px 0; font-size: 12px; color: #d6ccc8; }

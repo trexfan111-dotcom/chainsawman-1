@@ -67,6 +67,8 @@ export const BALANCE = {
   fiend: { bloodDecay: 22, starveDamage: 20, smartsCap: 55, extraYears: [15, 30] as const, reviveChance: 0.22 },
 
   events: { maxPerYear: 2, baseChance: 0.75 },
+  /** Chance that any devil encounter is a canon devil (if one is still free). */
+  canon: { chance: 0.05, biasBonus: 0.06 },
   offersPerYear: 3,
   targetsPerYear: 3,
 

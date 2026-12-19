@@ -16,10 +16,13 @@ import { CALAMITY_DEVILS } from './devils/calamity';
 import { CITY_DEVILS } from './devils/city';
 import { NIGHT_DEVILS } from './devils/night';
 import { STREET_DEVILS } from './devils/street';
+import { CANON_A } from './devils/canonA';
+import { CANON_B } from './devils/canonB';
+import { CANON_C } from './devils/canonC';
 import type { DevilStory, HuntOpt } from './devils/types';
 
 export const DEVIL_STORIES: Record<string, DevilStory> = Object.fromEntries(
-  [...STREET_DEVILS, ...CITY_DEVILS, ...NIGHT_DEVILS, ...CALAMITY_DEVILS].map((d) => [d.key, d]),
+  [...STREET_DEVILS, ...CITY_DEVILS, ...NIGHT_DEVILS, ...CALAMITY_DEVILS, ...CANON_A, ...CANON_B, ...CANON_C].map((d) => [d.key, d]),
 );
 
 const story = (c: Ctx) => DEVIL_STORIES[String(c.vars.devil)];
@@ -59,7 +62,7 @@ function currentOffer(c: Ctx): ContractOffer {
   const d = devilOf(c);
   if (c.vars.pay) return { devil: d, power: contractPower(d.fear), payment: JSON.parse(String(c.vars.pay)) as Payment };
   const listed = c.s.offers.find((o) => o.devil.id === d.id);
-  let payment = listed?.payment ?? rollPayment(new Rng(hashStr(`${d.id}|${c.s.age}|${c.s.seed}`)), d.fear, c.s, c.s.devils[d.id]?.offended);
+  let payment = listed?.payment ?? rollPayment(new Rng(hashStr(`${d.id}|${c.s.age}|${c.s.seed}`)), d.fear, c.s, c.s.devils[d.id]?.offended, d.id);
   if (c.vars.discount) payment = cheaper(payment);
   return { devil: d, power: contractPower(d.fear), payment };
 }
@@ -111,7 +114,7 @@ const sighting: Scenario = {
               return { text: `${ok}\n\nBecause you came to it, the devil offers you a better deal.`, art: art(c, 'offer'), chain: { scenario: 'contract', vars: { devil: c.vars.devil, discount: 1 } } };
             }
             gain(c, { stats: { health: -Math.round(3 + fear(c) * 0.15), sanity: -4 } });
-            return { text: bad, art: art(c, 'attack', { fx: ['claws'] }) };
+            return { text: bad, art: art(c, 'attack', { fx: ['claws', 'blood'] }) };
           },
         },
       ],
@@ -217,7 +220,7 @@ function huntOption(i: number, j: number) {
       if (stat === 'flee') {
         if (c.rng.chance(0.7)) return { text: okText, title: 'You pull back', art: { bg: story(c).lair, actors: [{ id: 'player', mood: 'neutral' }] } as ArtSpec };
         gain(c, { stats: { health: -Math.round(4 + d.fear * 0.08) } });
-        return { text: badText, title: 'You pull back, hurt', art: art(c, 'attack', { fx: ['claws'] }) };
+        return { text: badText, title: 'You pull back, hurt', art: art(c, 'attack', { fx: ['claws', 'blood'] }) };
       }
       const ok = check(c, stat, diffOf(c, mod), bonusOf(c, stat));
       if (ok) {
@@ -228,7 +231,7 @@ function huntOption(i: number, j: number) {
         gain(c, { stats: { health: -Math.round((3 + d.fear * 0.1) * (0.7 + c.rng.next() * 0.6)), sanity: -2 } });
       }
       const text = ok ? okText : badText;
-      if (i < 2) return { text, art: art(c, ok ? 'hurt' : 'attack', ok ? { fx: ['slash'] } : { fx: ['claws'] }), next: `s${i + 2}` };
+      if (i < 2) return { text, art: art(c, ok ? 'hurt' : 'attack', ok ? { fx: ['slash', 'blood'] } : { fx: ['claws', 'blood', 'wound'] }), next: `s${i + 2}` };
       // final stage: the fight itself, boosted by everything that came before
       const r = fightDetailed(c.s, d, c.rng, 'hunt', advOf(c) * BALANCE.combat.sceneAdvantage, false);
       c.s = r.state;
@@ -238,7 +241,7 @@ function huntOption(i: number, j: number) {
       return {
         title: r.won ? `${Name(c)} is dead` : `${Name(c)} wins`,
         text: `${text}\n\n${outcome}${lost}`,
-        art: art(c, r.won ? 'dead' : 'attack', { fx: r.won ? ['slash', 'blood'] : ['claws', 'blood'], actors: [{ id: 'player', mood: r.won ? 'smirk' : 'scared' }] }),
+        art: art(c, r.won ? 'dead' : 'attack', { fx: r.won ? ['slash', 'blood_heavy'] : ['claws', 'blood_heavy', 'wound'], actors: [{ id: 'player', mood: r.won ? 'smirk' : 'scared' }] }),
       };
     },
   };
@@ -294,7 +297,7 @@ function ambushFight(c: Ctx, lead: string) {
     text: r.won
       ? `${lead} Somehow, impossibly, you win. ${Name(c)} comes apart in front of you, and you stand there shaking.`
       : `${lead} You are not strong enough. ${Name(c)} leaves you broken on the ground and vanishes.${lost}`,
-    art: art(c, r.won ? 'dead' : 'attack', { fx: r.won ? ['slash'] : ['claws', 'blood'] }),
+    art: art(c, r.won ? 'dead' : 'attack', { fx: r.won ? ['slash', 'blood'] : ['claws', 'blood_heavy'] }),
   };
 }
 

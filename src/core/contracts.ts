@@ -1,5 +1,5 @@
 import { BALANCE } from './balance';
-import { pickFreeDevil, setDevil } from './devils';
+import { isCanon, pickFreeDevil, setDevil } from './devils';
 import type { Rng } from './rng';
 import { addLog, applyDeltas, round1 } from './stats';
 import type { BodyPart, Contract, ContractOffer, GameState, Payment } from './types';
@@ -8,12 +8,20 @@ import { BODY_PARTS } from './types';
 const C = BALANCE.contracts;
 
 /** Price a devil asks, scaled by its fear. Only asks for body parts the player still has. */
-export function rollPayment(rng: Rng, fear: number, state: GameState, offended = false): Payment {
+/** Some devils always want the same kind of price. */
+export const PREFERRED_PRICE: Record<string, Payment['kind']> = {
+  'fear.fox': 'bodyPart', 'fear.ghost': 'bodyPart', 'fear.future': 'bodyPart', 'fear.curse': 'lifespan', 'fear.angel': 'lifespan',
+  'fear.control': 'memories', 'fear.war': 'sanity', 'fear.famine': 'bloodTithe', 'fear.gun': 'lifespan', 'fear.chainsaw': 'bodyPart',
+  'fear.darkness': 'sanity', 'fear.death': 'lifespan', 'fear.drowning': 'lifespan', 'fear.needles': 'bloodTithe', 'fear.mirror': 'memories',
+};
+
+export function rollPayment(rng: Rng, fear: number, state: GameState, offended = false, key = ''): Payment {
   const f = offended ? fear * 1.5 : fear;
   const remaining = BODY_PARTS.filter((p) => state.bodyParts[p]);
   const kinds: Payment['kind'][] = ['lifespan', 'memories', 'sanity', 'bloodTithe'];
   if (remaining.length) kinds.push('bodyPart', 'bodyPart');
-  const kind = rng.pick(kinds);
+  const pref = PREFERRED_PRICE[key];
+  const kind = pref && (pref !== 'bodyPart' || remaining.length) && rng.chance(0.75) ? pref : rng.pick(kinds);
   switch (kind) {
     case 'lifespan':
       return { kind, years: Math.max(1, Math.round(f * C.lifespanYearsPerFear)) };
@@ -64,7 +72,7 @@ export function generateOffers(rng: Rng, state: GameState, count: number): { sta
     s = s2;
     if (!devil) break;
     seen.push(devil.id);
-    offers.push({ devil, power: contractPower(devil.fear), payment: rollPayment(rng, devil.fear, s, s.devils[devil.id]?.offended) });
+    offers.push({ devil, power: contractPower(devil.fear), payment: rollPayment(rng, devil.fear, s, s.devils[devil.id]?.offended, devil.id) });
   }
   return { state: s, offers };
 }
@@ -136,11 +144,12 @@ export function signContract(state: GameState, index: number): GameState {
   return signOffer({ ...state, energy: state.energy - 1 }, offer);
 }
 
-/** Contracts die with their holder: free every bound devil. */
+/** Contracts die with their holder: free every bound devil, except canon devils, which are yours for good. */
 export function releaseAll(state: GameState): GameState {
   let s = state;
-  for (const c of state.contracts) s = setDevil(s, c.devilId, { status: 'free' });
-  return { ...s, contracts: [] };
+  const kept = state.contracts.filter((c) => isCanon(c.devilId));
+  for (const c of state.contracts) if (!isCanon(c.devilId)) s = setDevil(s, c.devilId, { status: 'free' });
+  return { ...s, contracts: kept };
 }
 
 export function totalContractPower(state: GameState): number {

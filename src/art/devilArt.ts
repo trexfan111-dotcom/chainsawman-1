@@ -22,7 +22,38 @@ export const DEVIL_HUE: Record<string, number> = {
   'fear.vending': 140, 'fear.umbrella': 220, 'fear.hounds': 25, 'fear.needles': 185, 'fear.elevator': 45, 'fear.ringing': 50,
   'fear.vertigo': 270, 'fear.drowning': 195, 'fear.last_train': 30, 'fear.mirror': 200, 'fear.ember': 18, 'fear.plague': 90,
   'fear.tremor': 35, 'fear.air_raid': 0, 'fear.grave': 260, 'fear.blackout': 55,
+  // canon devils (censored)
+  'fear.control': 350, 'fear.war': 10, 'fear.chainsaw': 25, 'fear.gun': 40, 'fear.darkness': 270, 'fear.death': 0,
+  'fear.famine': 60, 'fear.future': 300, 'fear.fox': 35, 'fear.ghost': 200, 'fear.angel': 50, 'fear.curse': 280,
 };
+
+/** Canon devils are never drawn: a static-filled censor block stands in their place. */
+export const CENSORED = new Set(['fear.control', 'fear.war', 'fear.chainsaw', 'fear.gun', 'fear.darkness', 'fear.death', 'fear.famine', 'fear.future', 'fear.fox', 'fear.ghost', 'fear.angel', 'fear.curse']);
+
+function censored(key: string, pose: Pose): string {
+  const hue = DEVIL_HUE[key] ?? 0;
+  const glow = pose === 'attack' ? '#ff2a2a' : `hsl(${hue} 85% 55%)`;
+  const lines = Array.from({ length: 22 }, (_, i) => `<rect x="${104 + ((i * 37) % 9)}" y="${30 + i * 6}" width="${112 - ((i * 53) % 30)}" height="2" fill="#fff" opacity="${0.05 + ((i * 17) % 10) / 70}"/>`).join('');
+  const block = `
+    <rect x="100" y="26" width="120" height="146" fill="#050505" stroke="${glow}" stroke-width="2"/>
+    ${lines}
+    <rect x="96" y="80" width="128" height="26" fill="#000"/>
+    <text x="160" y="98" text-anchor="middle" font-family="monospace" font-weight="700" font-size="15" fill="${glow}" letter-spacing="3">CENSORED</text>
+    <rect x="106" y="46" width="34" height="8" fill="${glow}" opacity=".35"/><rect x="178" y="140" width="30" height="6" fill="${glow}" opacity=".3"/>
+    <circle cx="160" cy="100" r="88" fill="${glow}" opacity=".07"/>`;
+  switch (pose) {
+    case 'attack':
+      return `<g transform="translate(160 172) scale(1.12) translate(-160 -172)">${block}<rect x="88" y="60" width="144" height="4" fill="${glow}" opacity=".6"/><rect x="92" y="130" width="140" height="3" fill="${glow}" opacity=".5"/></g>`;
+    case 'dead':
+      return `<g opacity=".75" transform="translate(0 60) rotate(80 160 150) scale(.8)">${block}</g><ellipse cx="160" cy="172" rx="90" ry="8" fill="#5a0d0d" opacity=".7"/>`;
+    case 'hurt':
+      return `<g transform="rotate(6 160 172)">${block}<path d="M110 40 L210 160 M210 50 L120 165" stroke="#fff" stroke-width="2" opacity=".5"/></g>`;
+    case 'hidden':
+      return `<g opacity=".4">${block}</g>`;
+    default:
+      return block;
+  }
+}
 
 const DEVILS: Record<string, Draw> = {
   'fear.vending': (a, d) => `
@@ -180,6 +211,7 @@ const DEVILS: Record<string, Draw> = {
 
 /** A devil in a pose, as SVG markup (no wrapper). */
 export function devilSvg(key: string, pose: Pose = 'idle'): string {
+  if (CENSORED.has(key)) return censored(key, pose);
   const draw = DEVILS[key];
   if (!draw) return '';
   const accent = `hsl(${DEVIL_HUE[key] ?? 0} 85% 60%)`;
@@ -201,4 +233,4 @@ export function devilSvg(key: string, pose: Pose = 'idle'): string {
   }
 }
 
-export const DEVIL_KEYS = Object.keys(DEVILS);
+export const DEVIL_KEYS = [...Object.keys(DEVILS), ...CENSORED];

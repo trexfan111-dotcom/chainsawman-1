@@ -5,7 +5,8 @@ An original BitLife-style life simulator. In its world, devils are born from hum
 **Content note:** includes violence, murder and adult relationships. Intimate scenes are adults-only (both characters 18+) and fade to black.
 
 ## What's in it
-- **16 unique devils**, from the Vending Machine Devil to the Blackout Devil. Each has its own design, lair, sighting, bargaining voice, a 3-stage hunt and an ambush. They persist through your life. A devil you have a contract with can never be hunted, and a killed devil stays dead until it is reborn years later.
+- **12 canon devils**: Control, War, Chainsaw, Gun, Darkness, Death, Famine, Future, Fox, Ghost, Angel and Curse. Each has its own long-form sighting, bargain, 3-stage hunt and ambush. They are rare (about 5% of encounters, more as your notoriety grows), but when one surfaces it takes priority over the original devils. Only one of each exists per world. A contract with one is permanent and survives your death, and one you kill never returns. They are never drawn: their art is a censor block.
+- **16 original devils**, from the Vending Machine Devil to the Blackout Devil. Each has its own design, lair, sighting, bargaining voice, a 3-stage hunt and an ambush. They persist through your life. A devil you have a contract with can never be hunted, and a killed devil stays dead until it is reborn years later.
 - **Roleplay scenes** with branching A/B/C/D choices. Each choice shows its stat check and odds, and every stage has its own picture.
 - **Relationships:** everyone has a Japanese name, an anime-style portrait and a personality. Meet people, make friends, date, fall in love, marry, get jealous, get cheated on, make enemies, take revenge, or commit murder (and possibly go to prison).
 - **Contracts:** haggle with a devil, accept, refuse (it remembers), or offer someone you hate in your place.
@@ -16,7 +17,7 @@ An original BitLife-style life simulator. In its world, devils are born from hum
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # 150 tests: rules, the contract fix, names, and fuzzing of every scene
+npm test           # 167 tests: rules, canon-devil rules, names, and fuzzing of every scene
 npm run simulate   # balance harness: plays thousands of lives with 4 bot strategies
 npm run build      # typecheck + production build into dist/
 ```
@@ -28,7 +29,7 @@ A ready-built copy is already in `dist/`. Any static server can host it (`npx se
 | Space / Enter | AGE +1 button | Advance a year / dismiss an event card |
 | 1–9 | tap a row | Choose an action, contract, hunt, job or person |
 | A–D (or 1–4) | tap an option | Pick a choice in a scene |
-| Q / E, ← / → | tap tabs | Switch Actions / Devils / Career / People |
+| Q / E, ← / → | tap tabs | Switch Actions / Devils / Career / People / Codex |
 | M | 🔊 | Mute |
 | Esc | ☰ | Menu |
 | N / C | buttons | New life / continue |

@@ -16,11 +16,14 @@ interface ActorLook {
   age?: number;
   species?: 'human' | 'hybrid' | 'fiend';
   companion?: boolean;
+  injury?: 0 | 1 | 2 | 3;
 }
+
+export const injuryFor = (health: number): 0 | 1 | 2 | 3 => (health < 12 ? 3 : health < 30 ? 2 : health < 55 ? 1 : 0);
 
 export function playerLook(s: GameState): ActorLook {
   const outfit: Outfit = isHunter(s) ? 'suit' : s.age < 18 ? 'uniform' : s.prisonUntil !== undefined && s.age < s.prisonUntil ? 'casual' : (['casual', 'hoodie'] as const)[s.look % 2];
-  return { look: s.look, gender: s.gender, outfit, age: s.age, species: s.species };
+  return { look: s.look, gender: s.gender, outfit, age: s.age, species: s.species, injury: injuryFor(s.stats.health) };
 }
 
 function resolveActor(s: GameState, a: NonNullable<ArtSpec['actors']>[number]): ActorLook | null {
@@ -53,7 +56,7 @@ function actorSvg(s: GameState, a: NonNullable<ArtSpec['actors']>[number], slot:
   const x = slot === 0 ? -6 : 320 - 200 * scale + 6;
   const y = 180 - 240 * scale + 6;
   const flip = slot === 1 ? `translate(${200} 0) scale(-1 1)` : '';
-  const body = look.companion ? companionSvg(look.look, mood) : portrait({ look: look.look, gender: look.gender, mood, outfit: look.outfit, age: look.age, species: look.species });
+  const body = look.companion ? companionSvg(look.look, mood) : portrait({ look: look.look, gender: look.gender, mood, outfit: look.outfit, age: look.age, species: look.species, injury: mood === 'dead' ? 3 : look.injury });
   return `<g transform="translate(${x} ${y}) scale(${scale})"><g transform="${flip}">${body}</g></g>`;
 }
 

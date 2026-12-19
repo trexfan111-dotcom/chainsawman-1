@@ -24,7 +24,7 @@ import { isCardWorthy, narrate } from '../content/narrative';
 import { t } from '../content/strings';
 import { play, setMuted, type Sfx } from '../platform/audio';
 import { clearLife, loadBest, loadLife, loadMute, saveLife, saveMute, submitBest } from '../platform/storage';
-import { deltaChips, menuItems, selectable, TABS, type MenuItem, type Tab } from './menus';
+import { bondLabel, deltaChips, menuItems, selectable, TABS, type MenuItem, type Tab } from './menus';
 
 type Screen = 'start' | 'game' | 'over';
 
@@ -32,6 +32,24 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const money = (n: number) => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US');
 const paras = (s: string) => s.split('\n\n').map((p) => `<p>${esc(p)}</p>`).join('');
 const LETTERS = 'ABCDEFGHIJ';
+
+const STAT_WORDS: Record<string, [number, string][]> = {
+  health: [[15, 'Dying'], [30, 'Wounded'], [55, 'Hurt'], [80, 'Fine'], [101, 'Peak']],
+  sanity: [[15, 'Broken'], [30, 'Fraying'], [55, 'Shaken'], [80, 'Steady'], [101, 'Clear']],
+  strength: [[15, 'Frail'], [35, 'Weak'], [60, 'Fit'], [80, 'Strong'], [101, 'Monstrous']],
+  smarts: [[15, 'Dim'], [35, 'Slow'], [60, 'Sharp'], [80, 'Brilliant'], [101, 'Genius']],
+  looks: [[15, 'Plain'], [35, 'Average'], [60, 'Attractive'], [80, 'Striking'], [101, 'Stunning']],
+  resolve: [[15, 'Spineless'], [35, 'Timid'], [60, 'Firm'], [80, 'Iron'], [101, 'Unbreakable']],
+};
+const STAT_HELP: Record<string, string> = {
+  health: 'Reaches 0 and you die. Rest, therapy and blood restore it.',
+  sanity: 'Reaches 0 and you are lost to the dark. Close relationships restore it.',
+  strength: 'Fights, hunts and physical options in scenes.',
+  smarts: 'Haggling, spotting weaknesses, getting away with crimes.',
+  looks: 'Charm: flirting, talking people down, first impressions.',
+  resolve: 'Nerve: facing devils, bargaining, holding your ground.',
+};
+const statWord = (k: string, v: number) => (STAT_WORDS[k] ?? []).find(([lim]) => v < lim)?.[1] ?? '';
 
 function mergeDeltas(list: NonNullable<LogEntry['deltas']>[]): LogEntry['deltas'] {
   const out: NonNullable<LogEntry['deltas']> = {};
@@ -293,7 +311,7 @@ export class App {
     const bars = STAT_KEYS.map((k) => {
       const v = s.stats[k];
       const cls = v < 25 ? 'low' : v < 50 ? 'mid' : 'hi';
-      return `<div class="bar ${cls}" data-stat="${k}"><span>${t('stat.' + k)}</span><div><b style="width:${v}%"></b></div><em>${Math.round(v)}</em></div>`;
+      return `<div class="bar ${cls}" data-stat="${k}" title="${esc(STAT_HELP[k])}"><span>${t('stat.' + k)}<i>${statWord(k, v)}</i></span><div><b style="width:${v}%"></b>${[25, 50, 75].map((x) => `<u style="left:${x}%"></u>`).join('')}</div><em>${Math.round(v)}</em></div>`;
     }).join('');
     const body = BODY_PARTS.map((p) => `<div class="part ${s.bodyParts[p] ? '' : 'gone'}" title="${t('part.' + p)}">${t('part.' + p)}</div>`).join('');
     const career = inPrison(s) ? `In prison until ${s.prisonUntil}` : s.career.track === 'none' ? t('track.none') : `${t('track.' + s.career.track)} · ${s.career.rank + 1} · perf ${Math.round(s.career.performance)}`;
@@ -301,7 +319,7 @@ export class App {
 
     return `
       <header class="top">
-        ${portraitSvg({ look: pl.look, gender: pl.gender, mood: s.stats.sanity < 25 ? 'scared' : 'neutral', outfit: pl.outfit, age: s.age, species: s.species }, 'me')}
+        ${portraitSvg({ look: pl.look, gender: pl.gender, mood: s.stats.sanity < 25 ? 'scared' : s.stats.health < 30 ? 'sad' : 'neutral', outfit: pl.outfit, age: s.age, species: s.species, injury: pl.injury }, 'me')}
         <div class="age"><small>AGE</small><b>${s.age}</b><small>${lifeStage(s.age)}</small></div>
         <div class="meta">
           <div class="name">${esc(s.family)} ${esc(s.given)}</div>
@@ -324,6 +342,7 @@ export class App {
           </div>
           <div class="career"><small>${esc(career)}${salary(s) ? ' · ' + money(salary(s)) + '/yr' : ''}</small></div>
           <div class="body">${body}</div>
+          ${this.conditionHtml(s)}
         </section>
         <section class="panel menu">
           <nav class="tabs">${TABS.map((tb) => `<button data-do="tab:${tb}" class="${tb === this.tab ? 'active' : ''}">${tb}</button>`).join('')}</nav>
@@ -334,9 +353,13 @@ export class App {
                 const n = keyIdx.indexOf(i);
                 const kbd = n >= 0 && n < 9 ? `<kbd>${n + 1}</kbd>` : '';
                 const tag = it.command ? 'button' : 'div';
-                const bond = it.bond !== undefined ? `<div class="bond ${it.bond < 0 ? 'neg' : ''}"><b style="width:${Math.abs(it.bond)}%"></b></div>` : '';
+                const bond =
+                  it.bond !== undefined
+                    ? `<div class="meter"><div class="track"><b class="${it.bond < 0 ? 'neg' : 'pos'}" style="${it.bond < 0 ? `right:50%;width:${Math.abs(it.bond) / 2}%` : `left:50%;width:${it.bond / 2}%`}"></b><u></u></div><em class="${it.bond < 0 ? 'neg' : 'pos'}">${bondLabel(it.bond)} ${it.bond > 0 ? '+' : ''}${Math.round(it.bond)}</em></div>`
+                    : '';
+                const badge = it.badge ? `<mark class="badge ${/LEGENDARY/.test(it.badge) ? 'legend' : ''}">${esc(it.badge)}</mark>` : '';
                 return `<${tag} class="item ${it.command ? '' : 'info'} ${it.thumb ? 'has-thumb' : ''}" ${it.command ? `data-do="item:${i}"` : ''} ${it.disabled && it.command ? 'disabled' : ''}>
-                  ${kbd}${this.thumbHtml(s, it)}<span>${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}${bond}</span></${tag}>`;
+                  ${kbd}${this.thumbHtml(s, it)}<span><span class="lbl">${esc(it.label)} ${badge}</span>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}${it.detail ? `<small class="detail">${esc(it.detail)}</small>` : ''}${bond}</span></${tag}>`;
               })
               .join('')}
           </div>
@@ -345,6 +368,22 @@ export class App {
       </main>
       <footer class="bottom"><button class="age-up" data-do="age" ${s.scene ? 'disabled' : ''}>AGE +1 <kbd>Space</kbd></button></footer>
       ${this.cards.length ? this.cardHtml(s) : this.sceneHtml(s)}`;
+  }
+
+  private conditionHtml(s: GameState): string {
+    const notes: string[] = [];
+    const lost = BODY_PARTS.filter((p) => !s.bodyParts[p]);
+    if (lost.length) notes.push(`Missing: ${lost.map((p) => t('partName.' + p)).join(', ')}`);
+    if (s.species === 'hybrid') notes.push(`Hybrid: needs blood (${Math.round(s.blood)}/100). Regrows lost limbs.`);
+    if (s.species === 'fiend') notes.push(`Fiend: a devil wearing your corpse. Blood ${Math.round(s.blood)}/100.`);
+    if (inPrison(s)) notes.push(`Imprisoned until age ${s.prisonUntil}.`);
+    if (s.flags.criminalRecord) notes.push('Criminal record.');
+    if ((s.counters.murders ?? 0) > 0) notes.push(`Blood on your hands: ${s.counters.murders}.`);
+    const canon = s.contracts.filter((c) => /fear\.(control|war|chainsaw|gun|darkness|death|famine|future|fox|ghost|angel|curse)$/.test(c.devilId));
+    if (canon.length) notes.push(`Legendary contracts: ${canon.map((c) => t(c.concept)).join(', ')}.`);
+    if (s.contracts.length > 2) notes.push(`Contract strain: ${s.contracts.length} devils pulling at your mind.`);
+    if (!notes.length) return '';
+    return `<div class="condition"><h3>Condition</h3>${notes.map((n) => `<p>${esc(n)}</p>`).join('')}</div>`;
   }
 
   private sceneHtml(s: GameState): string {

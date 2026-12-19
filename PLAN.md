@@ -58,6 +58,12 @@ best score kept in localStorage.
 - Named people with Japanese names, anime portraits, traits, and bonds from -100 to 100. Romance (intimacy adults-only, fade to black), marriage, jealousy, betrayal, rivals, murder and prison.
 - Socialize was replaced by a People tab, where any person opens an interaction scene.
 
+## v4: canon devils and depth
+- 12 canon devils (text only; censored art), rare and prioritised, one per world, permanent contracts, no rebirth.
+- Preferred prices per devil (the Fox wants flesh, the Curse wants years).
+- Portrait injury states, 6 new locations, heavier stylised blood.
+- Codex tab, people cards with trait, history and a labelled bond meter, stat condition words, a condition panel.
+
 ## Left out of v1
 - Multiple save slots, achievements, a cloud save.
 - Children and inheritance, a property market, escaping prison.

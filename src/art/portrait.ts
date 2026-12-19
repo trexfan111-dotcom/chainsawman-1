@@ -15,6 +15,23 @@ export interface PortraitOpts {
   age?: number;
   /** Optional species tint: hybrids get a scar and red eyes, fiends get horns. */
   species?: 'human' | 'hybrid' | 'fiend';
+  /** 0 healthy, 1 hurt (bandages), 2 badly hurt (blood, bruises), 3 dying. */
+  injury?: 0 | 1 | 2 | 3;
+}
+
+function injurySvg(level: number, skin: string): string {
+  if (!level) return '';
+  const bruise = shade(skin, -0.35);
+  let out = '<path d="M70 70 L106 64 L108 74 L72 80 Z" fill="#f1ece2" opacity=".95"/><path d="M78 70 L80 78 M90 68 L92 76 M100 66 L102 74" stroke="#d8cfc0" stroke-width="1"/>';
+  if (level >= 2) {
+    out += `<ellipse cx="126" cy="118" rx="9" ry="6" fill="${bruise}" opacity=".45"/>`;
+    out += '<path d="M118 76 Q120 92 116 104 Q121 96 122 76 Z" fill="#a3121b"/><path d="M106 136 Q108 146 105 154" stroke="#a3121b" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+    out += '<path d="M60 150 L88 176 L92 172 L66 146 Z" fill="#f1ece2" opacity=".9"/>';
+  }
+  if (level >= 3) {
+    out += '<path d="M64 100 Q70 120 66 140 Q74 124 72 100 Z" fill="#a3121b"/><circle cx="84" cy="182" r="10" fill="#8a0d12" opacity=".8"/><circle cx="130" cy="190" r="14" fill="#8a0d12" opacity=".75"/>';
+  }
+  return out;
 }
 
 const SKINS = ['#f7dcc8', '#f2cdb0', '#eec29e', '#e0ae88', '#c99470', '#a87553'];
@@ -213,7 +230,7 @@ export function portrait(o: PortraitOpts): string {
     ${blush}${eyes(t, o.gender, mood, o.species)}${brows(mood, t.hair)}
     <path d="M100 112 L97 121 L101 122" stroke="${shade(skin, -0.3)}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
     ${mouth(mood)}${mole}${tear}${sweat}${scar}
-    ${frontHair(t.style, t.hair)}${horns}`;
+    ${frontHair(t.style, t.hair)}${horns}${injurySvg(o.injury ?? 0, skin)}`;
 }
 
 /** Standalone <svg> for UI thumbnails. */
