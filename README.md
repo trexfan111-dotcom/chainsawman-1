@@ -94,3 +94,15 @@ The RNG state is stored in the game state, so a whole life replays the same way 
 - **New backgrounds**: karaoke box, train, onsen, ramen stall, snow.
 - **Face shapes**: oval, round, heart and long for women; square, angular, oval, long and round for men, plus eye, nose, brow and lip variety.
 - Arc fights can leave you at the brink but will not kill you out of nowhere, unless you walked in already badly hurt.
+
+## v7: every canon devil, tiers and powers, cities of Japan
+
+- **All 33 canon devils** (censored, never drawn), each with a three-chapter storyline: an omen, a meeting (bargain, fight or run), and an aftermath shaped by how it ended. Canon storylines are rolled first every year, ahead of any other arc.
+- **Canon sagas**: *The Gun Devil's Flesh* (hunters, 5 chapters) and *The Four Horsemen* (5 chapters).
+- **Devil tiers**: Lesser, Greater, Dread, Calamity, Primal. Tier sets contract power and the strength of the devil's **attack**, which you call mid-fight.
+- **Passives that do things**: armour, regeneration, summoned allies, ambush sense, tracking, dread (weakens enemies), lifesteal, calm, income, deathward (survive a killing blow every few years) and permanent stat gifts.
+- **Primal devils** (Darkness, Falling, Death) almost never appear on their own.
+- **211 devils**: the joke devils are gone; 167 city devils haunt nine cities: Tokyo, Yokohama, Nagoya, Kyoto, Osaka, Sapporo, Sendai, Fukuoka and Naha.
+- **Travel tab**: live in any city, explore it (landmarks, food, local specialities, devil rumours), and meet that city's own devils. Each city has its own three-chapter storyline and its own everyday scenes.
+- **More story**: contract-life scenes built around the devil you carry, a rival contractor, calamity season, the Bureau academy.
+- **A deadlier world**: fights hit harder, aging is harsher, and accidents, illness and violence can kill. Devils are rarer, so story encounters carry them instead.

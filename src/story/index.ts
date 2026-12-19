@@ -12,5 +12,6 @@ import './cities';
 import './contractLife';
 import './arcs/cityArcs';
 import './arcs/arcsD';
+import './cityLife';
 export { DEVIL_STORIES, paymentPhrase } from './devilScenes';
 export { MARKS } from './marks';
